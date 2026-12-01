@@ -55,6 +55,14 @@
             {{ clock }}
           </span>
 
+          <span
+            v-if="bugWeather"
+            class="font-mono text-[12px] text-faint whitespace-nowrap"
+            :title="`Bug weather · net ${bugNet > 0 ? '+' : ''}${bugNet} bugs over 7 days`"
+          >
+            {{ weather.icon }} {{ weather.label }}
+          </span>
+
           <!-- Theme switcher: auto / light / dark -->
           <div
             class="flex items-center border border-line rounded-full bg-panel overflow-hidden"
@@ -268,6 +276,7 @@
 
     <SettingsModal :open="settingsOpen" @close="settingsOpen = false" />
 
+    <WeatherSky v-if="bugWeather" :storm="weather.storm" />
     <ShipToasts />
     <LaunchpadOverlay />
   </template>
@@ -285,6 +294,7 @@ import BugsChartPanel from "./components/BugsChartPanel.vue";
 import ChangelogTable from "./components/ChangelogTable.vue";
 import LaunchpadOverlay from "./components/launchpad/LaunchpadOverlay.vue";
 import ShipToasts from "./components/ShipToasts.vue";
+import WeatherSky from "./components/weather/WeatherSky.vue";
 
 import { useLinearAuth } from "./composables/useLinearAuth.js";
 import { useFlowData } from "./composables/useFlowData.js";
@@ -293,6 +303,8 @@ import { useTheme } from "./composables/useTheme.js";
 import { useShipSound } from "./composables/useShipSound.js";
 import { useShipLaunch } from "./composables/useShipLaunch.js";
 import { useShipToasts } from "./composables/useShipToasts.js";
+import { useBugWeather } from "./composables/useBugWeather.js";
+import { weatherFor } from "./lib/weather.js";
 
 const { isConnected, disconnect, ensureFreshToken } = useLinearAuth();
 const flow = useFlowData();
@@ -302,11 +314,13 @@ const {
   clearSetupComplete,
   selectedTeamId,
   shippedStates,
+  bugWeather,
 } = useSettings();
 const { theme, setTheme } = useTheme();
 const shipSound = useShipSound();
 const shipLaunch = useShipLaunch();
 const shipToasts = useShipToasts();
+const skies = useBugWeather();
 
 watch(flow.fetchedAt, () => {
   shipSound.announce(flow.newlyShipped.value);
@@ -319,6 +333,7 @@ watch(flow.fetchedAt, () => {
     owner: issue.assignee?.displayName || issue.assignee?.name || "",
   }));
   shipToasts.announce(shipped);
+  if (shipped.length) skies.clearSkies();
   shipLaunch.announce(shipped);
 });
 
@@ -358,6 +373,10 @@ const cycleTimeDelta = computed(
 );
 
 const bugNet = computed(() => flow.bugsCreated7.value - flow.bugsFixed7.value);
+
+const weather = computed(() =>
+  weatherFor(flow.bugsCreated7.value, flow.bugsFixed7.value),
+);
 
 function tick() {
   now.value = Date.now();

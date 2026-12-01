@@ -199,6 +199,7 @@ Consider whether an aggregate or anonymized view would meet your needs. Paceboar
 | `paceboard.shipSound` | Play a sound when an issue ships (`false` by default) |
 | `paceboard.shipSoundCustom` | Prefer the assignee's `shipped.mp3` from their public `[github-user]/paceboard-sounds` repo over the built-in sound |
 | `paceboard.shipLaunch` | Launch a three.js rocket with fireworks when an issue ships (`false` by default) |
+| `paceboard.bugWeather` | Animated sky behind the dashboard that follows the 7-day bug trend (`false` by default) |
 | `paceboard:theme` | UI theme (`light`, `dark`, or `system`) |
 
 ---

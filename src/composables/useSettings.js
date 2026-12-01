@@ -102,6 +102,7 @@ export const SETTING_DEFAULTS = {
   shipSound: false,
   shipSoundCustom: true,
   shipLaunch: false,
+  bugWeather: false,
 };
 
 function persisted(key, fallback, isValid) {
@@ -188,6 +189,11 @@ const [shipLaunch, setShipLaunch] = persisted(
   SETTING_DEFAULTS.shipLaunch,
   isBoolean,
 );
+const [bugWeather, setBugWeather] = persisted(
+  "paceboard.bugWeather",
+  SETTING_DEFAULTS.bugWeather,
+  isBoolean,
+);
 
 function markSetupComplete() {
   setupComplete.value = true;
@@ -242,5 +248,7 @@ export function useSettings() {
     setShipSoundCustom,
     shipLaunch,
     setShipLaunch,
+    bugWeather,
+    setBugWeather,
   };
 }

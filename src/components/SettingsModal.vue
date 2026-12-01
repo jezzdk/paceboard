@@ -293,6 +293,22 @@
           </div>
         </SettingsSection>
 
+        <SettingsSection title="Bug weather">
+          <template #description>
+            The sky behind the dashboard follows the last 7 days of bugs: clear
+            when more are fixed than created, rain when they pile up. Every
+            shipped issue breaks the clouds for a moment.
+          </template>
+          <div class="flex flex-wrap gap-2">
+            <ToggleChip
+              :pressed="draft.bugWeather"
+              @click="draft.bugWeather = !draft.bugWeather"
+            >
+              Show bug weather
+            </ToggleChip>
+          </div>
+        </SettingsSection>
+
         <SettingsSection title="Refresh interval">
           <template #description>
             How often Paceboard pulls fresh data from Linear.
@@ -407,6 +423,7 @@ const draft = reactive({
   shipSound: SETTING_DEFAULTS.shipSound,
   shipSoundCustom: SETTING_DEFAULTS.shipSoundCustom,
   shipLaunch: SETTING_DEFAULTS.shipLaunch,
+  bugWeather: SETTING_DEFAULTS.bugWeather,
   pollIntervalMs: settings.pollDefault,
 });
 
@@ -429,6 +446,7 @@ function loadDraft() {
     shipSound: settings.shipSound.value,
     shipSoundCustom: settings.shipSoundCustom.value,
     shipLaunch: settings.shipLaunch.value,
+    bugWeather: settings.bugWeather.value,
     pollIntervalMs: settings.pollIntervalMs.value,
   });
 }
@@ -531,6 +549,7 @@ function resetDefaults() {
     shipSound: SETTING_DEFAULTS.shipSound,
     shipSoundCustom: SETTING_DEFAULTS.shipSoundCustom,
     shipLaunch: SETTING_DEFAULTS.shipLaunch,
+    bugWeather: SETTING_DEFAULTS.bugWeather,
     pollIntervalMs: settings.pollDefault,
   });
 }
@@ -560,6 +579,7 @@ function save() {
     });
   }
   settings.setShipLaunch(draft.shipLaunch);
+  settings.setBugWeather(draft.bugWeather);
   emit("close");
 }
 </script>
