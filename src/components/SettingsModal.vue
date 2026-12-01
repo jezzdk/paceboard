@@ -2,302 +2,329 @@
   <Dialog :open="open" @update:open="(v) => !v && $emit('close')">
     <DialogContent
       :show-close-button="false"
-      class="bg-panel border border-line ring-0 rounded-[var(--radius-card)] shadow-[var(--shadow-card)] w-[528px] max-w-[calc(100%-2rem)] sm:max-w-[528px] max-h-[92vh] flex flex-col gap-0 p-0 text-ink"
+      class="bg-panel border border-line ring-0 rounded-[var(--radius-card)] shadow-[var(--shadow-card)] w-[528px] max-w-[calc(100%-2rem)] sm:max-w-[528px] h-[min(720px,92vh)] flex flex-col gap-0 p-0 text-ink"
     >
-      <header
-        class="flex items-center justify-between pl-6 pr-4 pt-4 pb-3 border-b border-line-2 shrink-0"
-      >
-        <DialogTitle class="text-[18px] font-[700] leading-normal">
-          Settings
-        </DialogTitle>
-        <DialogDescription class="sr-only">
-          Configure which Linear data Paceboard tracks and how it is shown.
-        </DialogDescription>
-        <DialogClose as-child>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Close settings"
-            class="size-11 rounded-[8px]"
+      <Tabs v-model="activeTab" class="flex-1 min-h-0 gap-0">
+        <header class="shrink-0 border-b border-line-2">
+          <div class="flex items-center justify-between pl-6 pr-4 pt-4 pb-1">
+            <DialogTitle class="text-[18px] font-[700] leading-normal">
+              Settings
+            </DialogTitle>
+            <DialogDescription class="sr-only">
+              Configure which Linear data Paceboard tracks and how it is shown.
+            </DialogDescription>
+            <DialogClose as-child>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Close settings"
+                class="size-11 rounded-[8px]"
+              >
+                <XIcon class="size-[18px]" />
+              </Button>
+            </DialogClose>
+          </div>
+          <TabsList
+            variant="line"
+            aria-label="Settings categories"
+            class="gap-5 p-0 px-6 group-data-horizontal/tabs:h-auto"
           >
-            <XIcon class="size-[18px]" />
-          </Button>
-        </DialogClose>
-      </header>
+            <TabsTrigger
+              v-for="tab in TABS"
+              :key="tab.value"
+              :value="tab.value"
+              class="flex-none h-auto px-0 pt-2 pb-3 rounded-none text-[14px] font-[600] group-data-horizontal/tabs:after:bottom-[-1px]"
+            >
+              {{ tab.label }}
+            </TabsTrigger>
+          </TabsList>
+        </header>
 
-      <div class="overflow-y-auto flex-1 px-6 pt-5 pb-2 flex flex-col gap-7">
-        <p
-          v-if="catalog.error.value"
-          class="flex items-center gap-3 text-[13px] text-red bg-red-bg rounded-[8px] px-3 py-2"
-        >
-          {{ catalog.error.value }}
-          <Button
-            variant="link"
-            class="ml-auto h-auto p-0 font-[600] text-red underline"
-            @click="catalog.load(draft.teamId)"
-          >
-            Retry
-          </Button>
-        </p>
-
-        <SettingsSection title="Linear team">
-          <template #description>
-            Workflow states and labels below come from this team.
-          </template>
-          <SettingsSelect
-            v-model="draft.teamId"
-            aria-label="Linear team"
-            :options="teamOptions"
-            @update:model-value="onTeamChange"
-          />
-        </SettingsSection>
-
-        <SettingsSection title="Team members">
-          <template #description>
-            Only issues assigned to selected members are included in all
-            metrics. Deselect members outside your team to keep numbers
-            accurate.
-          </template>
+        <div class="overflow-y-auto flex-1 px-6 pt-5 pb-2 flex flex-col gap-7">
           <p
-            v-if="catalog.loading.value && !catalog.members.value.length"
-            class="text-[13px] text-faint"
+            v-if="catalog.error.value"
+            class="flex items-center gap-3 text-[13px] text-red bg-red-bg rounded-[8px] px-3 py-2"
           >
-            Loading members…
+            {{ catalog.error.value }}
+            <Button
+              variant="link"
+              class="ml-auto h-auto p-0 font-[600] text-red underline"
+              @click="catalog.load(draft.teamId)"
+            >
+              Retry
+            </Button>
           </p>
-          <div class="flex flex-wrap gap-2">
-            <ToggleChip
-              v-for="m in catalog.members.value"
-              :key="m.id"
-              :pressed="isOn('memberIds', m.id, allMemberIds)"
-              @click="toggle('memberIds', m.id, allMemberIds)"
-            >
-              <template #lead>
-                <img
-                  v-if="m.avatarUrl"
-                  :src="m.avatarUrl"
-                  alt=""
-                  class="w-5 h-5 rounded-full shrink-0"
-                />
-                <span
-                  v-else
-                  aria-hidden="true"
-                  class="w-5 h-5 rounded-full bg-blue-bg text-blue text-[10px] font-[700] flex items-center justify-center shrink-0"
-                  >{{ m.name.charAt(0).toUpperCase() }}</span
-                >
+
+          <TabsContent value="team" class="flex flex-col gap-7">
+            <SettingsSection title="Linear team">
+              <template #description>
+                Workflow states and labels on the Metrics tab come from this
+                team.
               </template>
-              {{ m.name }}
-            </ToggleChip>
-          </div>
-        </SettingsSection>
+              <SettingsSelect
+                v-model="draft.teamId"
+                aria-label="Linear team"
+                :options="teamOptions"
+                @update:model-value="onTeamChange"
+              />
+            </SettingsSection>
 
-        <SettingsSection title="Pipeline states">
-          <template #description>
-            Started states shown in
-            <strong class="text-ink">Pipeline now</strong>.
-          </template>
-          <div class="flex flex-wrap gap-2">
-            <ToggleChip
-              v-for="s in startedStates"
-              :key="s.name"
-              :dot="s.color"
-              :pressed="isOn('pipeline', s.name, startedNames)"
-              @click="toggle('pipeline', s.name, startedNames)"
-            >
-              {{ s.name }}
-            </ToggleChip>
-          </div>
-        </SettingsSection>
-
-        <SettingsSection title="Shipped states">
-          <template #description>
-            An issue counts as shipped the moment it enters one of these states.
-            Drives
-            <strong class="text-ink">Shipped today</strong>, the throughput
-            chart and the changelog.
-          </template>
-          <div class="flex flex-wrap gap-2">
-            <ToggleChip
-              v-for="s in shippedOptions"
-              :key="s.name"
-              :dot="s.color"
-              :pressed="isOn('shipped', s.name, completedNames)"
-              @click="toggle('shipped', s.name, completedNames)"
-            >
-              {{ s.name }}
-            </ToggleChip>
-          </div>
-        </SettingsSection>
-
-        <SettingsSection title="Cycle time">
-          <template #description>
-            Measured from the first time an issue enters a
-            <em>started</em> state until it is shipped.
-          </template>
-          <fieldset class="flex flex-col gap-1">
-            <legend
-              class="text-[13px] font-[600] text-muted-foreground mb-[6px]"
-            >
-              Issues that skip straight to Done
-            </legend>
-            <RadioGroup v-model="draft.cycleNoStart" class="gap-0">
-              <Label
-                v-for="opt in cycleOptions"
-                :key="opt.value"
-                class="flex items-center gap-[10px] min-h-[40px] text-[14px] font-normal cursor-pointer"
+            <SettingsSection title="Team members">
+              <template #description>
+                Only issues assigned to selected members are included in all
+                metrics. Deselect members outside your team to keep numbers
+                accurate.
+              </template>
+              <p
+                v-if="catalog.loading.value && !catalog.members.value.length"
+                class="text-[13px] text-faint"
               >
-                <RadioGroupItem :value="opt.value" class="size-[18px]" />
-                {{ opt.label }}
-                <span
-                  v-if="opt.value === SETTING_DEFAULTS.cycleNoStart"
-                  class="text-[12px] text-muted-foreground"
-                  >(default)</span
+                Loading members…
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <ToggleChip
+                  v-for="m in catalog.members.value"
+                  :key="m.id"
+                  :pressed="isOn('memberIds', m.id, allMemberIds)"
+                  @click="toggle('memberIds', m.id, allMemberIds)"
                 >
-              </Label>
-            </RadioGroup>
-          </fieldset>
-        </SettingsSection>
+                  <template #lead>
+                    <img
+                      v-if="m.avatarUrl"
+                      :src="m.avatarUrl"
+                      alt=""
+                      class="w-5 h-5 rounded-full shrink-0"
+                    />
+                    <span
+                      v-else
+                      aria-hidden="true"
+                      class="w-5 h-5 rounded-full bg-blue-bg text-blue text-[10px] font-[700] flex items-center justify-center shrink-0"
+                      >{{ m.name.charAt(0).toUpperCase() }}</span
+                    >
+                  </template>
+                  {{ m.name }}
+                </ToggleChip>
+              </div>
+            </SettingsSection>
 
-        <SettingsSection title="Bug label">
-          <template #description>
-            Issues with this label feed
-            <strong class="text-ink">Bugs created vs fixed</strong>.
-          </template>
-          <SettingsSelect
-            v-model="draft.bugLabel"
-            aria-label="Bug label"
-            :options="bugLabelOptions"
-          />
-        </SettingsSection>
-
-        <SettingsSection title="Work mix categories">
-          <template #description>
-            Map Linear labels to the categories in
-            <strong class="text-ink">Work mix</strong>. An issue matching
-            several takes the first category from the top. Issues matching none
-            are counted as Untyped.
-          </template>
-          <WorkMixEditor v-model="mixMapping" :labels="catalog.labels.value" />
-        </SettingsSection>
-
-        <SettingsSection title="Baseline">
-          <template #description>
-            The dashed line on the throughput chart: average issues shipped per
-            workday over this window.
-          </template>
-          <div class="grid grid-cols-2 gap-3">
-            <div class="flex flex-col gap-[6px]">
-              <Label
-                for="settings-window"
-                class="text-[13px] font-[600] text-muted-foreground"
-                >Window</Label
-              >
+            <SettingsSection title="Refresh interval">
+              <template #description>
+                How often Paceboard pulls fresh data from Linear.
+              </template>
               <SettingsSelect
-                id="settings-window"
-                v-model="draft.baselineWorkdays"
-                :options="baselineOptions"
+                v-model="draft.pollIntervalMs"
+                aria-label="Refresh interval"
+                :options="pollOptions"
               />
-            </div>
-            <div class="flex flex-col gap-[6px]">
-              <Label
-                for="settings-tz"
-                class="text-[13px] font-[600] text-muted-foreground"
-                >Day starts in</Label
-              >
+            </SettingsSection>
+          </TabsContent>
+
+          <TabsContent value="metrics" class="flex flex-col gap-7">
+            <SettingsSection title="Pipeline states">
+              <template #description>
+                Started states shown in
+                <strong class="text-ink">Pipeline now</strong>.
+              </template>
+              <div class="flex flex-wrap gap-2">
+                <ToggleChip
+                  v-for="s in startedStates"
+                  :key="s.name"
+                  :dot="s.color"
+                  :pressed="isOn('pipeline', s.name, startedNames)"
+                  @click="toggle('pipeline', s.name, startedNames)"
+                >
+                  {{ s.name }}
+                </ToggleChip>
+              </div>
+            </SettingsSection>
+
+            <SettingsSection title="Shipped states">
+              <template #description>
+                An issue counts as shipped the moment it enters one of these
+                states. Drives
+                <strong class="text-ink">Shipped today</strong>, the throughput
+                chart and the changelog.
+              </template>
+              <div class="flex flex-wrap gap-2">
+                <ToggleChip
+                  v-for="s in shippedOptions"
+                  :key="s.name"
+                  :dot="s.color"
+                  :pressed="isOn('shipped', s.name, completedNames)"
+                  @click="toggle('shipped', s.name, completedNames)"
+                >
+                  {{ s.name }}
+                </ToggleChip>
+              </div>
+            </SettingsSection>
+
+            <SettingsSection title="Cycle time">
+              <template #description>
+                Measured from the first time an issue enters a
+                <em>started</em> state until it is shipped.
+              </template>
+              <fieldset class="flex flex-col gap-1">
+                <legend
+                  class="text-[13px] font-[600] text-muted-foreground mb-[6px]"
+                >
+                  Issues that skip straight to Done
+                </legend>
+                <RadioGroup v-model="draft.cycleNoStart" class="gap-0">
+                  <Label
+                    v-for="opt in cycleOptions"
+                    :key="opt.value"
+                    class="flex items-center gap-[10px] min-h-[40px] text-[14px] font-normal cursor-pointer"
+                  >
+                    <RadioGroupItem :value="opt.value" class="size-[18px]" />
+                    {{ opt.label }}
+                    <span
+                      v-if="opt.value === SETTING_DEFAULTS.cycleNoStart"
+                      class="text-[12px] text-muted-foreground"
+                      >(default)</span
+                    >
+                  </Label>
+                </RadioGroup>
+              </fieldset>
+            </SettingsSection>
+
+            <SettingsSection title="Bug label">
+              <template #description>
+                Issues with this label feed
+                <strong class="text-ink">Bugs created vs fixed</strong>.
+              </template>
               <SettingsSelect
-                id="settings-tz"
-                v-model="draft.dayTimezone"
-                :options="timezoneOptions"
+                v-model="draft.bugLabel"
+                aria-label="Bug label"
+                :options="bugLabelOptions"
               />
-            </div>
-          </div>
-          <fieldset class="flex flex-col gap-[6px]">
-            <legend
-              class="text-[13px] font-[600] text-muted-foreground mb-[6px]"
-            >
-              Workdays
-            </legend>
-            <div class="flex flex-wrap gap-[6px]">
-              <ToggleChip
-                v-for="d in WEEKDAYS"
-                :key="d.value"
-                :pressed="draft.workdays.includes(d.value)"
-                :check="false"
-                class="min-w-[52px] justify-center"
-                @click="toggle('workdays', d.value, [])"
-              >
-                {{ d.label }}
-              </ToggleChip>
-            </div>
-          </fieldset>
-        </SettingsSection>
+            </SettingsSection>
 
-        <SettingsSection title="Ship sound">
-          <template #description>
-            Plays when an issue ships. An assignee whose Linear account is
-            linked to GitHub can pick their own by adding
-            <code class="text-ink">shipped.mp3</code> to a public
-            <code class="text-ink">[username]/paceboard-sounds</code> repo
-            (first 10 seconds play).
-          </template>
-          <div class="flex flex-wrap gap-2">
-            <ToggleChip
-              :pressed="draft.shipSound"
-              @click="draft.shipSound = !draft.shipSound"
-            >
-              Play sound
-            </ToggleChip>
-            <ToggleChip
-              :pressed="draft.shipSound && draft.shipSoundCustom"
-              :disabled="!draft.shipSound"
-              @click="draft.shipSoundCustom = !draft.shipSoundCustom"
-            >
-              Use assignee's own sound
-            </ToggleChip>
-          </div>
-        </SettingsSection>
+            <SettingsSection title="Work mix categories">
+              <template #description>
+                Map Linear labels to the categories in
+                <strong class="text-ink">Work mix</strong>. An issue matching
+                several takes the first category from the top. Issues matching
+                none are counted as Untyped.
+              </template>
+              <WorkMixEditor
+                v-model="mixMapping"
+                :labels="catalog.labels.value"
+              />
+            </SettingsSection>
 
-        <SettingsSection title="Launchpad">
-          <template #description>
-            A rocket carrying the issue lifts off and bursts into fireworks when
-            it ships. Click a row in the Shipped table to launch it again.
-          </template>
-          <div class="flex flex-wrap gap-2">
-            <ToggleChip
-              :pressed="draft.shipLaunch"
-              @click="draft.shipLaunch = !draft.shipLaunch"
-            >
-              Launch a rocket
-            </ToggleChip>
-          </div>
-        </SettingsSection>
+            <SettingsSection title="Baseline">
+              <template #description>
+                The dashed line on the throughput chart: average issues shipped
+                per workday over this window.
+              </template>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="flex flex-col gap-[6px]">
+                  <Label
+                    for="settings-window"
+                    class="text-[13px] font-[600] text-muted-foreground"
+                    >Window</Label
+                  >
+                  <SettingsSelect
+                    id="settings-window"
+                    v-model="draft.baselineWorkdays"
+                    :options="baselineOptions"
+                  />
+                </div>
+                <div class="flex flex-col gap-[6px]">
+                  <Label
+                    for="settings-tz"
+                    class="text-[13px] font-[600] text-muted-foreground"
+                    >Day starts in</Label
+                  >
+                  <SettingsSelect
+                    id="settings-tz"
+                    v-model="draft.dayTimezone"
+                    :options="timezoneOptions"
+                  />
+                </div>
+              </div>
+              <fieldset class="flex flex-col gap-[6px]">
+                <legend
+                  class="text-[13px] font-[600] text-muted-foreground mb-[6px]"
+                >
+                  Workdays
+                </legend>
+                <div class="flex flex-wrap gap-[6px]">
+                  <ToggleChip
+                    v-for="d in WEEKDAYS"
+                    :key="d.value"
+                    :pressed="draft.workdays.includes(d.value)"
+                    :check="false"
+                    class="min-w-[52px] justify-center"
+                    @click="toggle('workdays', d.value, [])"
+                  >
+                    {{ d.label }}
+                  </ToggleChip>
+                </div>
+              </fieldset>
+            </SettingsSection>
+          </TabsContent>
 
-        <SettingsSection title="Bug weather">
-          <template #description>
-            The sky behind the dashboard follows the last 7 days of bugs: clear
-            when more are fixed than created, rain when they pile up. Every
-            shipped issue breaks the clouds for a moment.
-          </template>
-          <div class="flex flex-wrap gap-2">
-            <ToggleChip
-              :pressed="draft.bugWeather"
-              @click="draft.bugWeather = !draft.bugWeather"
-            >
-              Show bug weather
-            </ToggleChip>
-          </div>
-        </SettingsSection>
+          <TabsContent value="effects" class="flex flex-col gap-7">
+            <SettingsSection title="Ship sound">
+              <template #description>
+                Plays when an issue ships. An assignee whose Linear account is
+                linked to GitHub can pick their own by adding
+                <code class="text-ink">shipped.mp3</code> to a public
+                <code class="text-ink">[username]/paceboard-sounds</code> repo
+                (first 10 seconds play).
+              </template>
+              <div class="flex flex-wrap gap-2">
+                <ToggleChip
+                  :pressed="draft.shipSound"
+                  @click="draft.shipSound = !draft.shipSound"
+                >
+                  Play sound
+                </ToggleChip>
+                <ToggleChip
+                  :pressed="draft.shipSound && draft.shipSoundCustom"
+                  :disabled="!draft.shipSound"
+                  @click="draft.shipSoundCustom = !draft.shipSoundCustom"
+                >
+                  Use assignee's own sound
+                </ToggleChip>
+              </div>
+            </SettingsSection>
 
-        <SettingsSection title="Refresh interval">
-          <template #description>
-            How often Paceboard pulls fresh data from Linear.
-          </template>
-          <SettingsSelect
-            v-model="draft.pollIntervalMs"
-            aria-label="Refresh interval"
-            :options="pollOptions"
-          />
-        </SettingsSection>
-      </div>
+            <SettingsSection title="Launchpad">
+              <template #description>
+                A rocket carrying the issue lifts off and bursts into fireworks
+                when it ships. Click a row in the Shipped table to launch it
+                again.
+              </template>
+              <div class="flex flex-wrap gap-2">
+                <ToggleChip
+                  :pressed="draft.shipLaunch"
+                  @click="draft.shipLaunch = !draft.shipLaunch"
+                >
+                  Launch a rocket
+                </ToggleChip>
+              </div>
+            </SettingsSection>
+
+            <SettingsSection title="Bug weather">
+              <template #description>
+                The sky behind the dashboard follows the last 7 days of bugs:
+                clear when more are fixed than created, rain when they pile up.
+                Every shipped issue breaks the clouds for a moment.
+              </template>
+              <div class="flex flex-wrap gap-2">
+                <ToggleChip
+                  :pressed="draft.bugWeather"
+                  @click="draft.bugWeather = !draft.bugWeather"
+                >
+                  Show bug weather
+                </ToggleChip>
+              </div>
+            </SettingsSection>
+          </TabsContent>
+        </div>
+      </Tabs>
 
       <footer
         class="flex items-center justify-between gap-3 px-6 py-4 mt-3 border-t border-line-2 shrink-0"
@@ -330,7 +357,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { XIcon } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -340,6 +367,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import SettingsSection from "./settings/SettingsSection.vue";
@@ -366,6 +394,13 @@ const { pollOptions } = settings;
 const catalog = useTeamCatalog();
 const shipSound = useShipSound();
 const shipLaunch = useShipLaunch();
+
+const TABS = [
+  { value: "team", label: "Team" },
+  { value: "metrics", label: "Metrics" },
+  { value: "effects", label: "Effects" },
+];
+const activeTab = ref(TABS[0].value);
 
 const WEEKDAYS = [
   { label: "Mon", value: 1 },
@@ -433,6 +468,7 @@ watch(
   () => props.open,
   (open) => {
     if (!open) return;
+    activeTab.value = TABS[0].value;
     loadDraft();
     catalog.load(draft.teamId);
   },
