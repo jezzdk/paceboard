@@ -100,6 +100,7 @@ export const SETTING_DEFAULTS = {
   workdays: [1, 2, 3, 4, 5],
   shipSound: false,
   shipSoundCustom: true,
+  shipLaunch: false,
 };
 
 function persisted(key, fallback, isValid) {
@@ -175,6 +176,12 @@ const [shipSoundCustom, setShipSoundCustom] = persisted(
   isBoolean,
 );
 
+const [shipLaunch, setShipLaunch] = persisted(
+  "paceboard.shipLaunch",
+  SETTING_DEFAULTS.shipLaunch,
+  isBoolean,
+);
+
 function markSetupComplete() {
   setupComplete.value = true;
   try {
@@ -226,5 +233,7 @@ export function useSettings() {
     setShipSound,
     shipSoundCustom,
     setShipSoundCustom,
+    shipLaunch,
+    setShipLaunch,
   };
 }

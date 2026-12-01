@@ -287,6 +287,21 @@
           </div>
         </SettingsSection>
 
+        <SettingsSection title="Launchpad">
+          <template #description>
+            A rocket carrying the issue lifts off and bursts into fireworks when it ships. Click a
+            row in the Shipped table to launch it again.
+          </template>
+          <div class="flex flex-wrap gap-2">
+            <ToggleChip
+              :pressed="draft.shipLaunch"
+              @click="draft.shipLaunch = !draft.shipLaunch"
+            >
+              Launch a rocket
+            </ToggleChip>
+          </div>
+        </SettingsSection>
+
         <SettingsSection title="Refresh interval">
           <template #description>
             How often Paceboard pulls fresh data from Linear.
@@ -344,7 +359,8 @@ import WorkMixEditor from "./settings/WorkMixEditor.vue";
 import { useSettings, SETTING_DEFAULTS, BASELINE_OPTIONS } from "../composables/useSettings.js";
 import { useTeamCatalog } from "../composables/useTeamCatalog.js";
 import { useShipSound } from "../composables/useShipSound.js";
-import { defaultMixMapping } from "../lib/workMix.js";
+import { useShipLaunch } from "../composables/useShipLaunch.js";
+import { CATEGORY_COLORS, defaultMixMapping } from "../lib/workMix.js";
 
 const props = defineProps({
   open: { type: Boolean, required: true },
@@ -355,6 +371,7 @@ const settings = useSettings();
 const { pollOptions } = settings;
 const catalog = useTeamCatalog();
 const shipSound = useShipSound();
+const shipLaunch = useShipLaunch();
 
 const WEEKDAYS = [
   { label: "Mon", value: 1 },
@@ -391,6 +408,7 @@ const draft = reactive({
   workdays: [...SETTING_DEFAULTS.workdays],
   shipSound: SETTING_DEFAULTS.shipSound,
   shipSoundCustom: SETTING_DEFAULTS.shipSoundCustom,
+  shipLaunch: SETTING_DEFAULTS.shipLaunch,
   pollIntervalMs: settings.pollDefault,
 });
 
@@ -408,6 +426,7 @@ function loadDraft() {
     workdays: [...settings.workdays.value],
     shipSound: settings.shipSound.value,
     shipSoundCustom: settings.shipSoundCustom.value,
+    shipLaunch: settings.shipLaunch.value,
     pollIntervalMs: settings.pollIntervalMs.value,
   });
 }
@@ -504,6 +523,7 @@ function resetDefaults() {
     workdays: [...SETTING_DEFAULTS.workdays],
     shipSound: SETTING_DEFAULTS.shipSound,
     shipSoundCustom: SETTING_DEFAULTS.shipSoundCustom,
+    shipLaunch: SETTING_DEFAULTS.shipLaunch,
     pollIntervalMs: settings.pollDefault,
   });
 }
@@ -523,6 +543,16 @@ function save() {
   if (draft.shipSound && !settings.shipSound.value) shipSound.play();
   settings.setShipSound(draft.shipSound);
   settings.setShipSoundCustom(draft.shipSoundCustom);
+  if (draft.shipLaunch && !settings.shipLaunch.value) {
+    shipLaunch.launch({
+      id: "preview",
+      identifier: "PACE-1",
+      title: "Launchpad is go",
+      color: CATEGORY_COLORS.Feature,
+      owner: "",
+    });
+  }
+  settings.setShipLaunch(draft.shipLaunch);
   emit("close");
 }
 </script>

@@ -198,6 +198,7 @@ Consider whether an aggregate or anonymized view would meet your needs. Paceboar
 | `paceboard.workdays` | Weekdays counted as workdays (`0` = Sunday … `6` = Saturday) |
 | `paceboard.shipSound` | Play a sound when an issue ships (`false` by default) |
 | `paceboard.shipSoundCustom` | Prefer the assignee's `shipped.mp3` from their public `[github-user]/paceboard-sounds` repo over the built-in sound |
+| `paceboard.shipLaunch` | Launch a three.js rocket with fireworks when an issue ships (`false` by default) |
 | `paceboard:theme` | UI theme (`light`, `dark`, or `system`) |
 
 ---

@@ -403,6 +403,7 @@ export function useFlowData() {
                   timeZone: inUtc() ? "UTC" : undefined,
                 })
               : formatDay(at, { day: "numeric", month: "short" }),
+          id: i.id,
           identifier: i.identifier,
           title: i.title,
           url: i.url,
@@ -449,6 +450,7 @@ export function useFlowData() {
     changelog,
     changelogDays,
     newlyShipped,
+    categoryColorOf: (issue) => CATEGORY_COLORS[classifyIssue(issue)],
     refresh: fetchFlow,
   };
 }

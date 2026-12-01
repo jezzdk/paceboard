@@ -211,7 +211,7 @@
       <ChangelogTable
         v-model:days="flow.changelogDays.value"
         :items="flow.changelog.value"
-        @play="(item) => shipSound.play(item.gitHubUserId)"
+        @play="onReplay"
       />
 
       <footer class="text-center font-mono text-[10.5px] text-faint leading-relaxed pt-1 pb-2">
@@ -224,6 +224,9 @@
       :open="settingsOpen"
       @close="settingsOpen = false"
     />
+
+    <ShipToasts />
+    <LaunchpadOverlay />
   </template>
 </template>
 
@@ -237,12 +240,16 @@ import PipelinePanel from "./components/PipelinePanel.vue";
 import WorkMixPanel from "./components/WorkMixPanel.vue";
 import BugsChartPanel from "./components/BugsChartPanel.vue";
 import ChangelogTable from "./components/ChangelogTable.vue";
+import LaunchpadOverlay from "./components/launchpad/LaunchpadOverlay.vue";
+import ShipToasts from "./components/ShipToasts.vue";
 
 import { useLinearAuth } from "./composables/useLinearAuth.js";
 import { useFlowData } from "./composables/useFlowData.js";
 import { useSettings } from "./composables/useSettings.js";
 import { useTheme } from "./composables/useTheme.js";
 import { useShipSound } from "./composables/useShipSound.js";
+import { useShipLaunch } from "./composables/useShipLaunch.js";
+import { useShipToasts } from "./composables/useShipToasts.js";
 
 const { isConnected, disconnect, ensureFreshToken } = useLinearAuth();
 const flow = useFlowData();
@@ -250,8 +257,36 @@ const { pollIntervalMs, setupComplete, clearSetupComplete, selectedTeamId, shipp
   useSettings();
 const { theme, setTheme } = useTheme();
 const shipSound = useShipSound();
+const shipLaunch = useShipLaunch();
+const shipToasts = useShipToasts();
 
-watch(flow.fetchedAt, () => shipSound.announce(flow.newlyShipped.value));
+watch(flow.fetchedAt, () => {
+  shipSound.announce(flow.newlyShipped.value);
+  const shipped = flow.newlyShipped.value.map((issue) => ({
+    id: issue.id,
+    identifier: issue.identifier,
+    title: issue.title,
+    url: issue.url,
+    color: flow.categoryColorOf(issue),
+    owner: issue.assignee?.displayName || issue.assignee?.name || "",
+  }));
+  shipToasts.announce(shipped);
+  shipLaunch.announce(shipped);
+});
+
+function onReplay(item) {
+  shipSound.play(item.gitHubUserId);
+  const shipped = {
+    id: item.id,
+    identifier: item.identifier,
+    title: item.title,
+    url: item.url,
+    color: item.categoryColor,
+    owner: item.owner === "—" ? "" : item.owner,
+  };
+  shipToasts.show(shipped);
+  shipLaunch.replay(shipped);
+}
 
 const themeOptions = [
   { label: "Auto", value: "auto" },
