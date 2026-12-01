@@ -1,6 +1,10 @@
 <template>
-  <div class="bg-panel rounded-[var(--radius-card)] shadow-[var(--shadow-card)]">
-    <div class="flex items-baseline justify-between px-5 py-4 border-b border-line">
+  <div
+    class="bg-panel rounded-[var(--radius-card)] shadow-[var(--shadow-card)]"
+  >
+    <div
+      class="flex items-baseline justify-between px-5 py-4 border-b border-line"
+    >
       <div>
         <div class="flex items-center gap-[6px] text-[13px] font-[600]">
           Shipped
@@ -35,28 +39,37 @@
       {{ emptyMessage }}
     </div>
 
-    <table
-      v-else
-      class="w-full text-[12px]"
-    >
+    <table v-else class="w-full text-[12px]">
       <thead>
         <tr class="border-b border-line">
-          <th class="text-left font-mono text-[10px] text-faint px-5 py-[9px] uppercase tracking-wider font-normal w-[70px]">
+          <th
+            class="text-left font-mono text-[10px] text-faint px-5 py-[9px] uppercase tracking-wider font-normal w-[70px]"
+          >
             Done
           </th>
-          <th class="text-left font-mono text-[10px] text-faint px-3 py-[9px] uppercase tracking-wider font-normal">
+          <th
+            class="text-left font-mono text-[10px] text-faint px-3 py-[9px] uppercase tracking-wider font-normal"
+          >
             Issue
           </th>
-          <th class="text-left font-mono text-[10px] text-faint px-3 py-[9px] uppercase tracking-wider font-normal w-[90px]">
+          <th
+            class="text-left font-mono text-[10px] text-faint px-3 py-[9px] uppercase tracking-wider font-normal w-[90px]"
+          >
             Type
           </th>
-          <th class="text-left font-mono text-[10px] text-faint px-3 py-[9px] uppercase tracking-wider font-normal hidden sm:table-cell">
+          <th
+            class="text-left font-mono text-[10px] text-faint px-3 py-[9px] uppercase tracking-wider font-normal hidden sm:table-cell"
+          >
             Project
           </th>
-          <th class="text-left font-mono text-[10px] text-faint px-3 py-[9px] uppercase tracking-wider font-normal hidden md:table-cell">
+          <th
+            class="text-left font-mono text-[10px] text-faint px-3 py-[9px] uppercase tracking-wider font-normal hidden md:table-cell"
+          >
             Owner
           </th>
-          <th class="text-right font-mono text-[10px] text-faint px-5 py-[9px] uppercase tracking-wider font-normal w-[90px]">
+          <th
+            class="text-right font-mono text-[10px] text-faint px-5 py-[9px] uppercase tracking-wider font-normal w-[90px]"
+          >
             Cycle
           </th>
         </tr>
@@ -81,20 +94,30 @@
               rel="noopener noreferrer"
               class="hover:text-blue transition-colors"
             >
-              <span class="font-mono text-faint text-[11px] mr-2">{{ item.identifier }}</span>
+              <span class="font-mono text-faint text-[11px] mr-2">{{
+                item.identifier
+              }}</span>
               <span class="text-ink truncate">{{ item.title }}</span>
             </a>
           </td>
           <td class="px-3 py-[10px]">
             <span
               class="inline-flex items-center rounded-[var(--radius-badge)] px-[7px] py-[2px] text-[11px] font-mono font-[500]"
-              :style="{ background: item.categoryColor + '22', color: item.categoryColor }"
-            >{{ item.category }}</span>
+              :style="{
+                background: item.categoryColor + '22',
+                color: item.categoryColor,
+              }"
+              >{{ item.category }}</span
+            >
           </td>
-          <td class="px-3 py-[10px] text-muted hidden sm:table-cell truncate max-w-[140px]">
+          <td
+            class="px-3 py-[10px] text-muted hidden sm:table-cell truncate max-w-[140px]"
+          >
             {{ item.area }}
           </td>
-          <td class="px-3 py-[10px] text-muted hidden md:table-cell truncate max-w-[120px]">
+          <td
+            class="px-3 py-[10px] text-muted hidden md:table-cell truncate max-w-[120px]"
+          >
             {{ item.owner }}
           </td>
           <td

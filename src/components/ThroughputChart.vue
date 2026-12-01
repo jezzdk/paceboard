@@ -1,16 +1,17 @@
 <template>
-  <div class="bg-panel rounded-[var(--radius-card)] px-5 py-4 shadow-[var(--shadow-card)]">
+  <div
+    class="bg-panel rounded-[var(--radius-card)] px-5 py-4 shadow-[var(--shadow-card)]"
+  >
     <div class="flex items-baseline justify-between mb-4">
       <div>
-        <div class="text-[13px] font-[600]">
-          Throughput
-        </div>
+        <div class="text-[13px] font-[600]">Throughput</div>
         <div class="text-[11px] text-faint font-mono mt-[1px]">
           Issues shipped · last 20 workdays
         </div>
       </div>
       <div class="text-[11px] font-mono text-faint">
-        avg <span class="text-ink font-[600]">{{ props.baseline }}</span>/day
+        avg <span class="text-ink font-[600]">{{ props.baseline }}</span
+        >/day
       </div>
     </div>
 
@@ -35,7 +36,9 @@
             background: i >= props.data.length - 5 ? '#1d4ed8' : '#B9C3D6',
           }"
         />
-        <div class="font-mono text-[9px] text-faint truncate w-full text-center leading-none">
+        <div
+          class="font-mono text-[9px] text-faint truncate w-full text-center leading-none"
+        >
           {{ day.label }}
         </div>
       </div>

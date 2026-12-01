@@ -3,10 +3,7 @@
     <h3 class="text-[15px] font-[700]">
       {{ title }}
     </h3>
-    <p
-      v-if="$slots.description"
-      class="text-[13px] leading-[1.5] text-muted"
-    >
+    <p v-if="$slots.description" class="text-[13px] leading-[1.5] text-muted">
       <slot name="description" />
     </p>
     <slot />

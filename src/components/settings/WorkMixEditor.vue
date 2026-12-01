@@ -5,7 +5,9 @@
       :key="category"
       class="grid grid-cols-[112px_minmax(0,1fr)] items-start gap-[12px] px-[12px] py-[10px] border-b border-line-2"
     >
-      <span class="flex items-center gap-[8px] min-h-[26px] text-[14px] font-[600]">
+      <span
+        class="flex items-center gap-[8px] min-h-[26px] text-[14px] font-[600]"
+      >
         <span
           aria-hidden="true"
           class="w-[10px] h-[10px] rounded-[3px]"
@@ -38,7 +40,9 @@
               stroke="currentColor"
               stroke-width="2.5"
               stroke-linecap="round"
-            ><path d="M6 6l12 12M18 6L6 18" /></svg>
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </span>
         <select
@@ -47,12 +51,7 @@
           :value="''"
           @change="add(category, $event)"
         >
-          <option
-            value=""
-            disabled
-          >
-            + Add label
-          </option>
+          <option value="" disabled>+ Add label</option>
           <option
             v-for="l in unassignedTo(category)"
             :key="l.name"
@@ -63,8 +62,12 @@
         </select>
       </span>
     </div>
-    <div class="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-[12px] px-[12px] py-[10px] bg-panel-2">
-      <span class="flex items-center gap-[8px] text-[14px] font-[600] text-muted">
+    <div
+      class="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-[12px] px-[12px] py-[10px] bg-panel-2"
+    >
+      <span
+        class="flex items-center gap-[8px] text-[14px] font-[600] text-muted"
+      >
         <span
           aria-hidden="true"
           class="w-[10px] h-[10px] rounded-[3px] outline outline-1 outline-line"
@@ -86,7 +89,9 @@ const props = defineProps({
   labels: { type: Array, required: true },
 });
 
-const colors = computed(() => new Map(props.labels.map((l) => [l.name, l.color])));
+const colors = computed(
+  () => new Map(props.labels.map((l) => [l.name, l.color])),
+);
 
 function colorOf(name) {
   return colors.value.get(name) || "var(--color-faint)";
@@ -97,7 +102,10 @@ function unassignedTo(category) {
 }
 
 function remove(category, name) {
-  model.value = { ...model.value, [category]: model.value[category].filter((n) => n !== name) };
+  model.value = {
+    ...model.value,
+    [category]: model.value[category].filter((n) => n !== name),
+  };
 }
 
 // A label lives in one category only, so adding it moves it.

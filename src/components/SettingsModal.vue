@@ -10,13 +10,10 @@
       aria-labelledby="settings-title"
       class="bg-panel border border-line rounded-[var(--radius-card)] shadow-[var(--shadow-card)] w-[528px] max-w-full max-h-[92vh] flex flex-col text-ink"
     >
-      <header class="flex items-center justify-between pl-6 pr-4 pt-4 pb-3 border-b border-line-2 shrink-0">
-        <h2
-          id="settings-title"
-          class="text-[18px] font-[700]"
-        >
-          Settings
-        </h2>
+      <header
+        class="flex items-center justify-between pl-6 pr-4 pt-4 pb-3 border-b border-line-2 shrink-0"
+      >
+        <h2 id="settings-title" class="text-[18px] font-[700]">Settings</h2>
         <button
           ref="closeButton"
           type="button"
@@ -33,7 +30,9 @@
             stroke="currentColor"
             stroke-width="2"
             stroke-linecap="round"
-          ><path d="M6 6l12 12M18 6L6 18" /></svg>
+          >
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
         </button>
       </header>
 
@@ -61,14 +60,8 @@
             aria-label="Linear team"
             @update:model-value="onTeamChange"
           >
-            <option :value="null">
-              All teams
-            </option>
-            <option
-              v-for="t in catalog.teams.value"
-              :key="t.id"
-              :value="t.id"
-            >
+            <option :value="null">All teams</option>
+            <option v-for="t in catalog.teams.value" :key="t.id" :value="t.id">
               {{ t.name }} ({{ t.key }})
             </option>
           </SettingsSelect>
@@ -76,7 +69,9 @@
 
         <SettingsSection title="Team members">
           <template #description>
-            Only issues assigned to selected members are included in all metrics. Deselect members outside your team to keep numbers accurate.
+            Only issues assigned to selected members are included in all
+            metrics. Deselect members outside your team to keep numbers
+            accurate.
           </template>
           <p
             v-if="catalog.loading.value && !catalog.members.value.length"
@@ -97,12 +92,13 @@
                   :src="m.avatarUrl"
                   alt=""
                   class="w-5 h-5 rounded-full shrink-0"
-                >
+                />
                 <span
                   v-else
                   aria-hidden="true"
                   class="w-5 h-5 rounded-full bg-blue-bg text-blue text-[10px] font-[700] flex items-center justify-center shrink-0"
-                >{{ m.name.charAt(0).toUpperCase() }}</span>
+                  >{{ m.name.charAt(0).toUpperCase() }}</span
+                >
               </template>
               {{ m.name }}
             </ToggleChip>
@@ -111,7 +107,8 @@
 
         <SettingsSection title="Pipeline states">
           <template #description>
-            Started states shown in <strong class="text-ink">Pipeline now</strong>.
+            Started states shown in
+            <strong class="text-ink">Pipeline now</strong>.
           </template>
           <div class="flex flex-wrap gap-2">
             <ToggleChip
@@ -128,8 +125,10 @@
 
         <SettingsSection title="Shipped states">
           <template #description>
-            An issue counts as shipped the moment it enters one of these states. Drives
-            <strong class="text-ink">Shipped today</strong>, the throughput chart and the changelog.
+            An issue counts as shipped the moment it enters one of these states.
+            Drives
+            <strong class="text-ink">Shipped today</strong>, the throughput
+            chart and the changelog.
           </template>
           <div class="flex flex-wrap gap-2">
             <ToggleChip
@@ -146,7 +145,8 @@
 
         <SettingsSection title="Cycle time">
           <template #description>
-            Measured from the first time an issue enters a <em>started</em> state until it is shipped.
+            Measured from the first time an issue enters a
+            <em>started</em> state until it is shipped.
           </template>
           <fieldset class="flex flex-col gap-1">
             <legend class="text-[13px] font-[600] text-muted mb-[6px]">
@@ -163,30 +163,28 @@
                 name="cycle-no-start"
                 :value="opt.value"
                 class="w-[18px] h-[18px] m-0 accent-blue"
-              >
+              />
               {{ opt.label }}
               <span
                 v-if="opt.value === SETTING_DEFAULTS.cycleNoStart"
                 class="text-[12px] text-muted"
-              >(default)</span>
+                >(default)</span
+              >
             </label>
           </fieldset>
         </SettingsSection>
 
         <SettingsSection title="Bug label">
           <template #description>
-            Issues with this label feed <strong class="text-ink">Bugs created vs fixed</strong>.
+            Issues with this label feed
+            <strong class="text-ink">Bugs created vs fixed</strong>.
           </template>
           <SettingsSelect
             v-model="draft.bugLabel"
             aria-label="Bug label"
             :dot="bugLabelColor"
           >
-            <option
-              v-for="l in bugLabelOptions"
-              :key="l.name"
-              :value="l.name"
-            >
+            <option v-for="l in bugLabelOptions" :key="l.name" :value="l.name">
               {{ l.name }}
             </option>
           </SettingsSelect>
@@ -194,53 +192,44 @@
 
         <SettingsSection title="Work mix categories">
           <template #description>
-            Map Linear labels to the categories in <strong class="text-ink">Work mix</strong>. An issue matching
-            several takes the first category from the top. Issues matching none are counted as Untyped.
+            Map Linear labels to the categories in
+            <strong class="text-ink">Work mix</strong>. An issue matching
+            several takes the first category from the top. Issues matching none
+            are counted as Untyped.
           </template>
-          <WorkMixEditor
-            v-model="mixMapping"
-            :labels="catalog.labels.value"
-          />
+          <WorkMixEditor v-model="mixMapping" :labels="catalog.labels.value" />
         </SettingsSection>
 
         <SettingsSection title="Baseline">
           <template #description>
-            The dashed line on the throughput chart: average issues shipped per workday over this window.
+            The dashed line on the throughput chart: average issues shipped per
+            workday over this window.
           </template>
           <div class="grid grid-cols-2 gap-3">
             <div class="flex flex-col gap-[6px]">
               <label
                 for="settings-window"
                 class="text-[13px] font-[600] text-muted"
-              >Window</label>
+                >Window</label
+              >
               <SettingsSelect
                 id="settings-window"
                 v-model="draft.baselineWorkdays"
               >
-                <option
-                  v-for="n in BASELINE_OPTIONS"
-                  :key="n"
-                  :value="n"
-                >
+                <option v-for="n in BASELINE_OPTIONS" :key="n" :value="n">
                   Last {{ n }} workdays
                 </option>
               </SettingsSelect>
             </div>
             <div class="flex flex-col gap-[6px]">
-              <label
-                for="settings-tz"
-                class="text-[13px] font-[600] text-muted"
-              >Day starts in</label>
-              <SettingsSelect
-                id="settings-tz"
-                v-model="draft.dayTimezone"
+              <label for="settings-tz" class="text-[13px] font-[600] text-muted"
+                >Day starts in</label
               >
+              <SettingsSelect id="settings-tz" v-model="draft.dayTimezone">
                 <option value="local">
                   {{ localTimezone }}
                 </option>
-                <option value="UTC">
-                  UTC
-                </option>
+                <option value="UTC">UTC</option>
               </SettingsSelect>
             </div>
           </div>
@@ -265,9 +254,11 @@
 
         <SettingsSection title="Ship sound">
           <template #description>
-            Plays when an issue ships. An assignee whose Linear account is linked to GitHub can
-            pick their own by adding <code class="text-ink">shipped.mp3</code> to a public
-            <code class="text-ink">[username]/paceboard-sounds</code> repo (first 10 seconds play).
+            Plays when an issue ships. An assignee whose Linear account is
+            linked to GitHub can pick their own by adding
+            <code class="text-ink">shipped.mp3</code> to a public
+            <code class="text-ink">[username]/paceboard-sounds</code> repo
+            (first 10 seconds play).
           </template>
           <div class="flex flex-wrap gap-2">
             <ToggleChip
@@ -289,8 +280,8 @@
 
         <SettingsSection title="Launchpad">
           <template #description>
-            A rocket carrying the issue lifts off and bursts into fireworks when it ships. Click a
-            row in the Shipped table to launch it again.
+            A rocket carrying the issue lifts off and bursts into fireworks when
+            it ships. Click a row in the Shipped table to launch it again.
           </template>
           <div class="flex flex-wrap gap-2">
             <ToggleChip
@@ -321,7 +312,9 @@
         </SettingsSection>
       </div>
 
-      <footer class="flex items-center justify-between gap-3 px-6 py-4 mt-3 border-t border-line-2 shrink-0">
+      <footer
+        class="flex items-center justify-between gap-3 px-6 py-4 mt-3 border-t border-line-2 shrink-0"
+      >
         <button
           type="button"
           class="min-h-[44px] px-1 text-[14px] font-[500] text-muted hover:text-ink transition-colors"
@@ -356,7 +349,11 @@ import SettingsSection from "./settings/SettingsSection.vue";
 import SettingsSelect from "./settings/SettingsSelect.vue";
 import ToggleChip from "./settings/ToggleChip.vue";
 import WorkMixEditor from "./settings/WorkMixEditor.vue";
-import { useSettings, SETTING_DEFAULTS, BASELINE_OPTIONS } from "../composables/useSettings.js";
+import {
+  useSettings,
+  SETTING_DEFAULTS,
+  BASELINE_OPTIONS,
+} from "../composables/useSettings.js";
 import { useTeamCatalog } from "../composables/useTeamCatalog.js";
 import { useShipSound } from "../composables/useShipSound.js";
 import { useShipLaunch } from "../composables/useShipLaunch.js";
@@ -388,7 +385,8 @@ const cycleOptions = [
   { value: "created", label: "Measure from created date instead" },
 ];
 
-const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
+const localTimezone =
+  Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
 
 const closeButton = ref(null);
 let opener = null;
@@ -415,8 +413,12 @@ const draft = reactive({
 function loadDraft() {
   Object.assign(draft, {
     teamId: settings.selectedTeamId.value,
-    memberIds: settings.selectedMemberIds.value?.length ? [...settings.selectedMemberIds.value] : null,
-    pipeline: settings.pipelineStates.value && [...settings.pipelineStates.value],
+    memberIds: settings.selectedMemberIds.value?.length
+      ? [...settings.selectedMemberIds.value]
+      : null,
+    pipeline: settings.pipelineStates.value && [
+      ...settings.pipelineStates.value,
+    ],
     shipped: settings.shippedStates.value && [...settings.shippedStates.value],
     cycleNoStart: settings.cycleNoStart.value,
     bugLabel: settings.bugLabel.value,
@@ -457,7 +459,9 @@ function onTeamChange(teamId) {
 }
 
 const allMemberIds = computed(() => catalog.members.value.map((m) => m.id));
-const startedStates = computed(() => catalog.states.value.filter((s) => s.type === "started"));
+const startedStates = computed(() =>
+  catalog.states.value.filter((s) => s.type === "started"),
+);
 const startedNames = computed(() => startedStates.value.map((s) => s.name));
 const completedNames = computed(() =>
   catalog.states.value.filter((s) => s.type === "completed").map((s) => s.name),
@@ -475,7 +479,9 @@ function isOn(key, value, defaults) {
 // every issue rather than mean "none configured".
 function toggle(key, value, defaults) {
   const current = draft[key] ?? defaults;
-  const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+  const next = current.includes(value)
+    ? current.filter((v) => v !== value)
+    : [...current, value];
   if (next.length) draft[key] = next;
 }
 
@@ -495,7 +501,8 @@ const bugLabelOptions = computed(() => {
 });
 
 const bugLabelColor = computed(
-  () => catalog.labels.value.find((l) => l.name === draft.bugLabel)?.color || "",
+  () =>
+    catalog.labels.value.find((l) => l.name === draft.bugLabel)?.color || "",
 );
 
 const mixMapping = computed({

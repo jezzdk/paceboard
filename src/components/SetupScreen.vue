@@ -1,12 +1,15 @@
 <template>
-  <div class="flex items-center justify-center min-h-screen px-6 py-8 text-ink bg-bg">
+  <div
+    class="flex items-center justify-center min-h-screen px-6 py-8 text-ink bg-bg"
+  >
     <div class="w-full max-w-[480px] flex flex-col gap-6">
       <!-- Logo -->
       <div class="flex items-center gap-3">
         <span
           aria-hidden="true"
           class="h-9 flex items-center shrink-0 text-[22px] leading-none tracking-[-0.12em] select-none"
-        >🏃‍♂️💨</span>
+          >🏃‍♂️💨</span
+        >
         <span class="text-[17px] font-[650] tracking-[-0.01em]">Paceboard</span>
       </div>
 
@@ -15,20 +18,22 @@
         aria-label="Setup progress"
         class="self-center flex flex-wrap items-center justify-center gap-[10px] font-mono text-[12px] text-muted"
       >
-        <template
-          v-for="(label, i) in STEP_LABELS"
-          :key="i"
-        >
+        <template v-for="(label, i) in STEP_LABELS" :key="i">
           <li
             :aria-current="i + 1 === step ? 'step' : undefined"
-            :class="['flex items-center gap-2', i + 1 === step ? 'text-ink font-[500]' : '']"
+            :class="[
+              'flex items-center gap-2',
+              i + 1 === step ? 'text-ink font-[500]' : '',
+            ]"
           >
             <span
               :class="[
                 'w-[22px] h-[22px] rounded-full flex items-center justify-center transition-colors',
-                i + 1 < step ? 'bg-green-bg text-green' :
-                i + 1 === step ? 'bg-ink text-panel' :
-                'border border-faint/50'
+                i + 1 < step
+                  ? 'bg-green-bg text-green'
+                  : i + 1 === step
+                    ? 'bg-ink text-panel'
+                    : 'border border-faint/50',
               ]"
             >
               <svg
@@ -42,7 +47,9 @@
                 stroke-width="3"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-              ><path d="M5 12l5 5L20 7" /></svg>
+              >
+                <path d="M5 12l5 5L20 7" />
+              </svg>
               <template v-else>{{ i + 1 }}</template>
             </span>
             {{ label }}
@@ -56,7 +63,9 @@
       </ol>
 
       <!-- Card -->
-      <div class="bg-panel border border-line rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-8 flex flex-col gap-5">
+      <div
+        class="bg-panel border border-line rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-8 flex flex-col gap-5"
+      >
         <!-- Step 1: Connect -->
         <template v-if="step === 1">
           <div>
@@ -70,58 +79,53 @@
 
           <div class="flex flex-col gap-2 text-[12.5px] text-muted">
             <div class="flex items-center gap-2">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 16 16"
-                fill="none"
-              ><circle
-                cx="8"
-                cy="8"
-                r="7"
-                stroke="#22c55e"
-                stroke-width="1.5"
-              /><polyline
-                points="5 8 7 10 11 6"
-                stroke="#22c55e"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              /></svg>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <circle
+                  cx="8"
+                  cy="8"
+                  r="7"
+                  stroke="#22c55e"
+                  stroke-width="1.5"
+                />
+                <polyline
+                  points="5 8 7 10 11 6"
+                  stroke="#22c55e"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
               Runs entirely in your browser — no servers, no telemetry
             </div>
             <div class="flex items-center gap-2">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 16 16"
-                fill="none"
-              ><circle
-                cx="8"
-                cy="8"
-                r="7"
-                stroke="#22c55e"
-                stroke-width="1.5"
-              /><polyline
-                points="5 8 7 10 11 6"
-                stroke="#22c55e"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              /></svg>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <circle
+                  cx="8"
+                  cy="8"
+                  r="7"
+                  stroke="#22c55e"
+                  stroke-width="1.5"
+                />
+                <polyline
+                  points="5 8 7 10 11 6"
+                  stroke="#22c55e"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
               Read-only access — Paceboard never writes to Linear
             </div>
           </div>
 
-          <div
-            v-if="oauthAvailable"
-            class="flex flex-col gap-3"
-          >
+          <div v-if="oauthAvailable" class="flex flex-col gap-3">
             <div
               v-if="oauthStatus === 'exchanging'"
               class="flex items-center justify-center gap-2 py-3 text-[13px] font-mono text-muted"
             >
-              <span class="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
+              <span
+                class="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin"
+              />
               Completing authorization…
             </div>
             <button
@@ -143,7 +147,9 @@
               class="self-center text-[12px] font-mono text-faint hover:text-ink transition-colors"
               @click="patOpen = !patOpen"
             >
-              {{ patOpen ? 'Hide manual key entry' : 'Or use a personal API key' }}
+              {{
+                patOpen ? "Hide manual key entry" : "Or use a personal API key"
+              }}
             </button>
           </div>
 
@@ -160,7 +166,10 @@
                   height="14"
                   viewBox="0 0 20 20"
                   fill="none"
-                  :class="['transition-transform text-muted', helpOpen ? 'rotate-180' : '']"
+                  :class="[
+                    'transition-transform text-muted',
+                    helpOpen ? 'rotate-180' : '',
+                  ]"
                 >
                   <path
                     d="M5 7l5 6 5-6"
@@ -177,26 +186,30 @@
               >
                 <ol class="list-decimal pl-4 flex flex-col gap-1">
                   <li>
-                    Open <a
+                    Open
+                    <a
                       class="text-blue underline"
                       href="https://linear.app/settings/api"
                       target="_blank"
                       rel="noreferrer"
-                    >Linear → Settings → API</a>.
+                      >Linear → Settings → API</a
+                    >.
                   </li>
-                  <li>Under <strong>Personal API keys</strong>, click <em>Create key</em>.</li>
+                  <li>
+                    Under <strong>Personal API keys</strong>, click
+                    <em>Create key</em>.
+                  </li>
                   <li>Set scope to <strong>Read</strong> only.</li>
                   <li>Copy the key and paste it below.</li>
                 </ol>
               </div>
             </div>
 
-            <form
-              class="flex flex-col gap-3"
-              @submit.prevent="onSubmitPat"
-            >
+            <form class="flex flex-col gap-3" @submit.prevent="onSubmitPat">
               <label class="flex flex-col gap-[6px]">
-                <span class="text-[11.5px] font-mono text-faint">Personal API key</span>
+                <span class="text-[11.5px] font-mono text-faint"
+                  >Personal API key</span
+                >
                 <input
                   v-model="patInput"
                   type="text"
@@ -207,7 +220,7 @@
                   placeholder="lin_api_…"
                   class="w-full px-3 py-[9px] bg-bg border border-line rounded-[8px] text-[13px] font-mono focus:outline-none focus:border-blue"
                   :disabled="patLoading"
-                >
+                />
               </label>
               <div
                 v-if="patError"
@@ -220,13 +233,14 @@
                 class="w-full px-4 py-[11px] rounded-[10px] bg-ink text-panel text-[13.5px] font-[600] disabled:opacity-50 hover:opacity-90 transition-opacity"
                 :disabled="patLoading || !patInput.trim()"
               >
-                {{ patLoading ? 'Verifying…' : 'Connect' }}
+                {{ patLoading ? "Verifying…" : "Connect" }}
               </button>
             </form>
           </template>
 
           <p class="text-[11px] text-faint font-mono leading-[1.5]">
-            Your token is stored in this browser's localStorage and sent only to api.linear.app.
+            Your token is stored in this browser's localStorage and sent only to
+            api.linear.app.
           </p>
         </template>
 
@@ -245,7 +259,9 @@
             v-if="teamsLoading"
             class="flex items-center gap-2 py-2 text-[13px] font-mono text-muted"
           >
-            <span class="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
+            <span
+              class="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin"
+            />
             Loading teams…
           </div>
           <div
@@ -254,10 +270,7 @@
           >
             {{ teamsError }}
           </div>
-          <div
-            v-else
-            class="flex flex-wrap gap-[8px]"
-          >
+          <div v-else class="flex flex-wrap gap-[8px]">
             <button
               v-for="t in teams"
               :key="t.id"
@@ -266,14 +279,15 @@
                 'flex items-center gap-[6px] px-[10px] py-[6px] rounded-full border text-[12.5px] transition-colors',
                 localTeamId === t.id
                   ? 'border-blue bg-blue-bg text-blue font-[550]'
-                  : 'border-line bg-panel-2 text-muted hover:border-muted hover:text-ink'
+                  : 'border-line bg-panel-2 text-muted hover:border-muted hover:text-ink',
               ]"
               @click="localTeamId = localTeamId === t.id ? null : t.id"
             >
               <span
                 v-if="t.icon && /\p{Emoji_Presentation}/u.test(t.icon)"
                 class="text-[13px]"
-              >{{ t.icon }}</span>
+                >{{ t.icon }}</span
+              >
               {{ t.name }}
             </button>
           </div>
@@ -304,7 +318,8 @@
               Pick your team
             </h1>
             <p class="text-[13px] text-muted mt-1">
-              Filter metrics to specific people, or leave all deselected to include everyone.
+              Filter metrics to specific people, or leave all deselected to
+              include everyone.
             </p>
           </div>
 
@@ -312,13 +327,12 @@
             v-if="membersLoading"
             class="flex items-center gap-2 py-2 text-[13px] font-mono text-muted"
           >
-            <span class="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
+            <span
+              class="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin"
+            />
             Loading members…
           </div>
-          <div
-            v-else
-            class="flex flex-wrap gap-[8px]"
-          >
+          <div v-else class="flex flex-wrap gap-[8px]">
             <button
               v-for="m in availableMembers"
               :key="m.id"
@@ -327,7 +341,7 @@
                 'flex items-center gap-[6px] px-[10px] py-[6px] rounded-full border text-[12.5px] transition-colors',
                 localMemberIds !== null && localMemberIds.includes(m.id)
                   ? 'border-blue bg-blue-bg text-blue font-[550]'
-                  : 'border-line bg-panel-2 text-muted hover:border-muted hover:text-ink'
+                  : 'border-line bg-panel-2 text-muted hover:border-muted hover:text-ink',
               ]"
               @click="toggleMember(m.id)"
             >
@@ -336,11 +350,12 @@
                 :src="m.avatarUrl"
                 :alt="m.name"
                 class="w-4 h-4 rounded-full shrink-0"
-              >
+              />
               <span
                 v-else
                 class="w-4 h-4 rounded-full bg-line text-[8px] font-[650] text-muted flex items-center justify-center shrink-0 leading-none"
-              >{{ m.name.slice(0, 1).toUpperCase() }}</span>
+                >{{ m.name.slice(0, 1).toUpperCase() }}</span
+              >
               {{ m.name }}
             </button>
             <button
@@ -375,7 +390,11 @@
         <template v-else-if="step === 4">
           <div class="flex flex-col gap-[6px]">
             <h1 class="text-[22px] font-[700] leading-tight">
-              {{ syncStatus === 'done' ? 'Your baseline is ready' : 'Building your baseline' }}
+              {{
+                syncStatus === "done"
+                  ? "Your baseline is ready"
+                  : "Building your baseline"
+              }}
             </h1>
             <p class="text-[14px] leading-[1.5] text-muted">
               {{ syncSummary }}
@@ -423,7 +442,9 @@
                   stroke-width="3"
                   stroke-linecap="round"
                   stroke-linejoin="round"
-                ><path d="M5 12l5 5L20 7" /></svg>
+                >
+                  <path d="M5 12l5 5L20 7" />
+                </svg>
               </span>
               <span
                 v-else-if="s.state === 'running'"
@@ -441,10 +462,13 @@
                 :class="[
                   'flex-auto text-[14px]',
                   s.state === 'waiting' ? 'text-muted' : 'text-ink',
-                  s.state === 'running' ? 'font-[600]' : ''
+                  s.state === 'running' ? 'font-[600]' : '',
                 ]"
-              >{{ s.name }}</span>
-              <span class="font-mono text-[12px] text-muted">{{ s.detail }}</span>
+                >{{ s.name }}</span
+              >
+              <span class="font-mono text-[12px] text-muted">{{
+                s.detail
+              }}</span>
             </li>
           </ul>
 
@@ -479,7 +503,7 @@
                 'min-h-[48px] px-[22px] rounded-[10px] text-[15px] font-[600] transition-opacity',
                 syncStatus === 'done'
                   ? 'bg-ink text-panel hover:opacity-90'
-                  : 'bg-inset border border-line text-muted cursor-not-allowed'
+                  : 'bg-inset border border-line text-muted cursor-not-allowed',
               ]"
               :disabled="syncStatus !== 'done'"
               @click="markSetupComplete"
@@ -494,7 +518,8 @@
         v-if="step === 4"
         class="self-center max-w-[480px] text-center font-mono text-[12px] leading-[1.6] text-muted"
       >
-        Data is fetched straight from api.linear.app into this browser and never stored on a server.
+        Data is fetched straight from api.linear.app into this browser and never
+        stored on a server.
       </p>
     </div>
   </div>
@@ -505,12 +530,26 @@ import { ref, computed, watch, onMounted } from "vue";
 import { useLinearAuth } from "../composables/useLinearAuth.js";
 import { useSettings } from "../composables/useSettings.js";
 import { useFlowData } from "../composables/useFlowData.js";
-import { fetchTeams, fetchTeamMembers, fetchWorkspaceMembers, MAX_PAGES } from "../lib/linear.js";
+import {
+  fetchTeams,
+  fetchTeamMembers,
+  fetchWorkspaceMembers,
+  MAX_PAGES,
+} from "../lib/linear.js";
 
 const STEP_LABELS = ["Connect", "Team", "Members", "Sync"];
 
-const { connect, startOAuth, oauthAvailable, oauthStatus, oauthError, isConnected, completeOAuth } = useLinearAuth();
-const { setSelectedTeamId, setSelectedMemberIds, markSetupComplete } = useSettings();
+const {
+  connect,
+  startOAuth,
+  oauthAvailable,
+  oauthStatus,
+  oauthError,
+  isConnected,
+  completeOAuth,
+} = useLinearAuth();
+const { setSelectedTeamId, setSelectedMemberIds, markSetupComplete } =
+  useSettings();
 const flow = useFlowData();
 
 // step state
@@ -645,7 +684,9 @@ async function runSync() {
   }
 }
 
-const selectedTeam = computed(() => teams.value.find((t) => t.id === localTeamId.value) || null);
+const selectedTeam = computed(
+  () => teams.value.find((t) => t.id === localTeamId.value) || null,
+);
 
 const syncSummary = computed(() => {
   const scope = selectedTeam.value
@@ -658,21 +699,35 @@ const syncSummary = computed(() => {
     : `Pulling the last 12 weeks of ${scope} for ${who}. This usually takes under a minute.`;
 });
 
-const trackedPeople = computed(() =>
-  localMemberIds.value?.length || availableMembers.value.length || membersFetched.value || 0,
+const trackedPeople = computed(
+  () =>
+    localMemberIds.value?.length ||
+    availableMembers.value.length ||
+    membersFetched.value ||
+    0,
 );
 
 const syncSteps = computed(() => {
   const done = syncStatus.value === "done";
-  const issuesState = issuesDone.value ? "done" : syncStatus.value === "running" ? "running" : "waiting";
+  const issuesState = issuesDone.value
+    ? "done"
+    : syncStatus.value === "running"
+      ? "running"
+      : "waiting";
   const derived = done ? "done" : "waiting";
   return [
     {
       // The fetch loads the whole workspace (for names/avatars), but the count
       // shown is the people the dashboard will actually cover.
       name: "Team members",
-      state: membersFetched.value != null ? "done" : syncStatus.value === "running" ? "running" : "waiting",
-      detail: membersFetched.value != null ? `${trackedPeople.value} people` : "",
+      state:
+        membersFetched.value != null
+          ? "done"
+          : syncStatus.value === "running"
+            ? "running"
+            : "waiting",
+      detail:
+        membersFetched.value != null ? `${trackedPeople.value} people` : "",
     },
     {
       name: "Issues from the last 12 weeks",
@@ -687,12 +742,16 @@ const syncSteps = computed(() => {
     {
       name: "Bugs created & fixed",
       state: derived,
-      detail: done ? `${flow.bugsCreated7.value} / ${flow.bugsFixed7.value} last 7 d` : "",
+      detail: done
+        ? `${flow.bugsCreated7.value} / ${flow.bugsFixed7.value} last 7 d`
+        : "",
     },
     {
       name: "Baseline & cycle times",
       state: derived,
-      detail: done ? `${flow.throughputBaseline.value}/day · ${flow.cycleMedian7.value} d` : "",
+      detail: done
+        ? `${flow.throughputBaseline.value}/day · ${flow.cycleMedian7.value} d`
+        : "",
     },
   ];
 });
@@ -700,7 +759,9 @@ const syncSteps = computed(() => {
 const syncPercent = computed(() => {
   if (syncStatus.value === "done") return 100;
   const members = membersFetched.value != null ? 10 : 0;
-  const issues = issuesDone.value ? 85 : Math.round((issuePages.value / MAX_PAGES) * 85);
+  const issues = issuesDone.value
+    ? 85
+    : Math.round((issuePages.value / MAX_PAGES) * 85);
   return Math.min(99, 5 + members + issues);
 });
 

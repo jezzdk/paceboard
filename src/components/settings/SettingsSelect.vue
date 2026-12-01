@@ -27,7 +27,9 @@
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
-    ><path d="M6 9l6 6 6-6" /></svg>
+    >
+      <path d="M6 9l6 6 6-6" />
+    </svg>
   </div>
 </template>
 

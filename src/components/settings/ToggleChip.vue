@@ -18,11 +18,7 @@
       />
     </slot>
     <slot />
-    <span
-      v-if="pressed && check"
-      aria-hidden="true"
-      class="text-blue"
-    >✓</span>
+    <span v-if="pressed && check" aria-hidden="true" class="text-blue">✓</span>
   </button>
 </template>
 

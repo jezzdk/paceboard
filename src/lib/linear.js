@@ -53,7 +53,9 @@ export async function fetchTeamMembers(teamId) {
 }
 
 export function labelFullName(label) {
-  return label.parent?.name ? `${label.parent.name} › ${label.name}` : label.name;
+  return label.parent?.name
+    ? `${label.parent.name} › ${label.name}`
+    : label.name;
 }
 
 // Without a team, states from every team are merged by name.
@@ -70,13 +72,18 @@ export async function fetchTeamConfig(teamId) {
     teamId
       ? {
           stateFilter: { team: { id: { eq: teamId } } },
-          labelFilter: { or: [{ team: { id: { eq: teamId } } }, { team: { null: true } }] },
+          labelFilter: {
+            or: [{ team: { id: { eq: teamId } } }, { team: { null: true } }],
+          },
         }
       : {},
   );
   const states = new Map();
-  for (const s of [...data.workflowStates.nodes].sort((a, b) => a.position - b.position)) {
-    if (!states.has(s.name)) states.set(s.name, { name: s.name, type: s.type, color: s.color });
+  for (const s of [...data.workflowStates.nodes].sort(
+    (a, b) => a.position - b.position,
+  )) {
+    if (!states.has(s.name))
+      states.set(s.name, { name: s.name, type: s.type, color: s.color });
   }
   const labels = new Map();
   for (const l of data.issueLabels.nodes) {
@@ -112,7 +119,11 @@ export async function linearPaginate(query, variables, pickConnection, onPage) {
     const data = await linearQuery(query, { ...variables, after: cursor });
     const conn = pickConnection(data);
     all.push(...conn.nodes);
-    onPage?.({ page: i + 1, fetched: all.length, hasNextPage: conn.pageInfo.hasNextPage });
+    onPage?.({
+      page: i + 1,
+      fetched: all.length,
+      hasNextPage: conn.pageInfo.hasNextPage,
+    });
     if (!conn.pageInfo.hasNextPage) return { nodes: all, truncated: false };
     cursor = conn.pageInfo.endCursor;
   }

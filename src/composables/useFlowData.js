@@ -252,7 +252,9 @@ export function useFlowData() {
   const newlyShipped = computed(() =>
     newShipsSince.value == null
       ? []
-      : shippedBetween(newShipsSince.value - CLOCK_SKEW).map(({ issue }) => issue),
+      : shippedBetween(newShipsSince.value - CLOCK_SKEW).map(
+          ({ issue }) => issue,
+        ),
   );
 
   function cycleDays(entries) {

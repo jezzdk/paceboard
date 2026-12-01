@@ -12,7 +12,8 @@ const githubLogins = new Map();
 const announced = new Set();
 
 function ctx() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (!audioCtx)
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   return audioCtx;
 }
 
@@ -63,7 +64,9 @@ function githubLogin(gitHubUserId) {
 async function customSoundUrl(gitHubUserId) {
   if (!shipSoundCustom.value || !gitHubUserId) return null;
   const login = await githubLogin(gitHubUserId);
-  return login ? `https://raw.githubusercontent.com/${login}/paceboard-sounds/main/shipped.mp3` : null;
+  return login
+    ? `https://raw.githubusercontent.com/${login}/paceboard-sounds/main/shipped.mp3`
+    : null;
 }
 
 async function playShipped(gitHubUserId) {

@@ -86,7 +86,8 @@ function setSelectedTeamId(id) {
   }
 }
 
-const isStringList = (v) => v === null || (Array.isArray(v) && v.every((x) => typeof x === "string"));
+const isStringList = (v) =>
+  v === null || (Array.isArray(v) && v.every((x) => typeof x === "string"));
 
 export const BASELINE_OPTIONS = [20, 40];
 
@@ -146,7 +147,10 @@ const [cycleNoStart, setCycleNoStart] = persisted(
 const [workMix, setWorkMix] = persisted(
   "paceboard.workMix",
   SETTING_DEFAULTS.workMix,
-  (v) => v === null || (typeof v === "object" && MIX_CATEGORIES.every((c) => isStringList(v[c] ?? []))),
+  (v) =>
+    v === null ||
+    (typeof v === "object" &&
+      MIX_CATEGORIES.every((c) => isStringList(v[c] ?? []))),
 );
 const [baselineWorkdays, setBaselineWorkdays] = persisted(
   "paceboard.baselineWorkdays",
@@ -161,7 +165,10 @@ const [dayTimezone, setDayTimezone] = persisted(
 const [workdays, setWorkdays] = persisted(
   "paceboard.workdays",
   SETTING_DEFAULTS.workdays,
-  (v) => Array.isArray(v) && v.length > 0 && v.every((d) => Number.isInteger(d) && d >= 0 && d <= 6),
+  (v) =>
+    Array.isArray(v) &&
+    v.length > 0 &&
+    v.every((d) => Number.isInteger(d) && d >= 0 && d <= 6),
 );
 
 const isBoolean = (v) => typeof v === "boolean";
