@@ -6,7 +6,8 @@ Guidance for humans and AI agents working in this repo. Keep changes small, focu
 
 - Vue 3 (Composition API, `<script setup>`) + Vite
 - Tailwind CSS v4 (via `@tailwindcss/vite`)
-- Chart.js for charts
+- shadcn-vue (Reka UI) for UI primitives — generated into `src/components/ui/`, configured by `components.json`
+- shadcn-vue charts (Unovis) for charts — `src/components/ui/chart/`. The bug chart stays hand-built so it can print values above its bars.
 - ESLint (flat config) + Prettier
 - Plain `localStorage` for persistence — no backend beyond a thin OAuth worker
 
@@ -56,12 +57,20 @@ npm run format     # Prettier write
 - Export small named functions. No default exports for utility modules.
 - API clients return parsed data, not raw responses — keep the shape stable for callers.
 
+### shadcn-vue
+- Add components with `npx shadcn-vue@latest add <name>`; they land in `src/components/ui/` and are ours to edit. Lint relaxes `multi-word-component-names` and `require-default-prop` there only.
+- shadcn tokens (`--background`, `--primary`, `--muted-foreground`, `--chart-1`…) are mapped onto the Paceboard palette in `app.css`, so `data-theme` drives both. Use `text-muted-foreground` for secondary text; `bg-muted` is a subtle surface.
+- The `dark:` variant follows `[data-theme="dark"]`, not a `.dark` class.
+- Generated classes like `data-open:` / `data-checked:` rely on the custom variants in `app.css` that map to Reka's `data-state` / `data-orientation`.
+- Restyle per use with `class` (merged by `cn`); shared Paceboard looks live in the variants, e.g. Button's `ink` and `outline`.
+- In a chart config, don't name series after palette tokens (`red`, `bg`, …): each key becomes a `--color-<key>` variable on the chart.
+
 ### Styling
 - Tailwind utilities first. Reach for `app.css` only for theme tokens, base layer tweaks, or things utilities can't express.
 - Respect existing `data-theme` / `data-density` attributes on `<html>` — don't hardcode colors that would break dark mode.
 
 ### Imports
-- Use the project's existing import style (relative paths). Group: third-party, then local.
+- Use relative paths, except for shadcn-vue components, which use the `@/` alias (`@/components/ui/...`). Group: third-party, then local.
 - Remove unused imports — ESLint will flag them.
 
 ## Data & secrets

@@ -8,20 +8,28 @@
       <div>
         <div class="flex items-center gap-[6px] text-[13px] font-[600]">
           Shipped
-          <select
-            :value="props.days"
-            aria-label="Time range"
-            class="font-mono text-[11px] font-normal text-muted pl-[8px] pr-[4px] py-[2px] rounded-full border border-line bg-panel hover:text-ink hover:border-muted focus:outline-none focus:border-blue transition-colors cursor-pointer"
-            @change="emit('update:days', Number($event.target.value))"
+          <Select
+            :model-value="props.days"
+            @update:model-value="(d) => emit('update:days', d)"
           >
-            <option
-              v-for="opt in RANGE_OPTIONS"
-              :key="opt.days"
-              :value="opt.days"
+            <SelectTrigger
+              size="sm"
+              aria-label="Time range"
+              class="h-auto data-[size=sm]:h-auto gap-1 pl-[8px] pr-[4px] py-[2px] rounded-full border-line bg-panel dark:bg-panel dark:hover:bg-panel font-mono text-[11px] font-normal text-muted-foreground hover:text-ink hover:border-muted-foreground focus-visible:border-blue focus-visible:ring-0 [&_svg:not([class*=size-])]:size-3"
             >
-              {{ opt.label }}
-            </option>
-          </select>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="opt in RANGE_OPTIONS"
+                :key="opt.days"
+                :value="opt.days"
+                class="font-mono text-[12px]"
+              >
+                {{ opt.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div class="text-[11px] text-faint font-mono mt-[1px]">
           Issues completed
@@ -39,68 +47,62 @@
       {{ emptyMessage }}
     </div>
 
-    <table v-else class="w-full text-[12px]">
-      <thead>
-        <tr class="border-b border-line">
-          <th
-            class="text-left font-mono text-[10px] text-faint px-5 py-[9px] uppercase tracking-wider font-normal w-[70px]"
+    <Table v-else class="text-[12px]">
+      <TableHeader>
+        <TableRow class="border-line hover:bg-transparent">
+          <TableHead
+            class="font-mono text-[10px] text-faint py-[9px] h-auto uppercase tracking-wider font-normal px-5 w-[70px]"
+            >Done</TableHead
           >
-            Done
-          </th>
-          <th
-            class="text-left font-mono text-[10px] text-faint px-3 py-[9px] uppercase tracking-wider font-normal"
+          <TableHead
+            class="font-mono text-[10px] text-faint py-[9px] h-auto uppercase tracking-wider font-normal px-3"
+            >Issue</TableHead
           >
-            Issue
-          </th>
-          <th
-            class="text-left font-mono text-[10px] text-faint px-3 py-[9px] uppercase tracking-wider font-normal w-[90px]"
+          <TableHead
+            class="font-mono text-[10px] text-faint py-[9px] h-auto uppercase tracking-wider font-normal px-3 w-[90px]"
+            >Type</TableHead
           >
-            Type
-          </th>
-          <th
-            class="text-left font-mono text-[10px] text-faint px-3 py-[9px] uppercase tracking-wider font-normal hidden sm:table-cell"
+          <TableHead
+            class="font-mono text-[10px] text-faint py-[9px] h-auto uppercase tracking-wider font-normal px-3 hidden sm:table-cell"
+            >Project</TableHead
           >
-            Project
-          </th>
-          <th
-            class="text-left font-mono text-[10px] text-faint px-3 py-[9px] uppercase tracking-wider font-normal hidden md:table-cell"
+          <TableHead
+            class="font-mono text-[10px] text-faint py-[9px] h-auto uppercase tracking-wider font-normal px-3 hidden md:table-cell"
+            >Owner</TableHead
           >
-            Owner
-          </th>
-          <th
-            class="text-right font-mono text-[10px] text-faint px-5 py-[9px] uppercase tracking-wider font-normal w-[90px]"
+          <TableHead
+            class="font-mono text-[10px] text-faint py-[9px] h-auto uppercase tracking-wider font-normal px-5 w-[90px] text-right"
+            >Cycle</TableHead
           >
-            Cycle
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow
           v-for="item in props.items"
           :key="item.identifier"
           tabindex="0"
           :aria-label="`Play ship sound for ${item.identifier}`"
-          class="border-b border-line/60 hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none transition-colors cursor-pointer"
+          class="border-line/60 hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none cursor-pointer"
           @click="emit('play', item)"
           @keydown.enter.self="emit('play', item)"
         >
-          <td class="font-mono text-faint px-5 py-[10px] whitespace-nowrap">
+          <TableCell class="font-mono text-faint px-5 py-[10px]">
             {{ item.time }}
-          </td>
-          <td class="px-3 py-[10px] max-w-[300px]">
+          </TableCell>
+          <TableCell class="px-3 py-[10px] w-full max-w-0">
             <a
               :href="item.url"
               target="_blank"
               rel="noopener noreferrer"
-              class="hover:text-blue transition-colors"
+              class="flex items-baseline gap-2 hover:text-blue transition-colors"
             >
-              <span class="font-mono text-faint text-[11px] mr-2">{{
+              <span class="font-mono text-faint text-[11px] shrink-0">{{
                 item.identifier
               }}</span>
-              <span class="text-ink truncate">{{ item.title }}</span>
+              <span class="text-ink truncate min-w-0">{{ item.title }}</span>
             </a>
-          </td>
-          <td class="px-3 py-[10px]">
+          </TableCell>
+          <TableCell class="px-3 py-[10px]">
             <span
               class="inline-flex items-center rounded-[var(--radius-badge)] px-[7px] py-[2px] text-[11px] font-mono font-[500]"
               :style="{
@@ -109,31 +111,48 @@
               }"
               >{{ item.category }}</span
             >
-          </td>
-          <td
-            class="px-3 py-[10px] text-muted hidden sm:table-cell truncate max-w-[140px]"
+          </TableCell>
+          <TableCell
+            class="px-3 py-[10px] text-muted-foreground hidden sm:table-cell truncate max-w-[140px]"
           >
             {{ item.area }}
-          </td>
-          <td
-            class="px-3 py-[10px] text-muted hidden md:table-cell truncate max-w-[120px]"
+          </TableCell>
+          <TableCell
+            class="px-3 py-[10px] text-muted-foreground hidden md:table-cell truncate max-w-[120px]"
           >
             {{ item.owner }}
-          </td>
-          <td
-            class="px-5 py-[10px] text-right font-mono"
-            :class="item.hasCycle ? 'text-muted' : 'text-faint italic'"
+          </TableCell>
+          <TableCell
+            :class="[
+              'px-5 py-[10px] text-right font-mono',
+              item.hasCycle ? 'text-muted-foreground' : 'text-faint italic',
+            ]"
           >
             {{ item.cycleTime }}
-          </td>
-        </tr>
-      </tbody>
-    </table>
+          </TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
   </div>
 </template>
 
 <script setup>
 import { computed } from "vue";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const RANGE_OPTIONS = [
   { days: 1, label: "Today" },

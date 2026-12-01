@@ -15,63 +15,99 @@
       </div>
     </div>
 
-    <div class="flex items-end gap-[4px] h-[160px] relative">
-      <!-- Baseline dashed line -->
-      <div
-        v-if="baselineY > 0"
-        class="absolute left-0 right-0 border-t border-dashed border-blue/40 pointer-events-none"
-        :style="{ bottom: baselineY + 'px' }"
-      />
-
-      <div
-        v-for="(day, i) in props.data"
-        :key="day.date"
-        v-tip="throughputTip(day)"
-        class="flex flex-col items-center justify-end gap-[3px] flex-1 min-w-0 h-full group cursor-default"
+    <ChartContainer
+      :config="chartConfig"
+      class="aspect-auto h-[160px] [--vis-axis-tick-label-font-size:9px] [&_[data-vis-xy-container]]:[--vis-font-family:var(--font-mono)] [&_.tick_text]:!fill-faint"
+    >
+      <VisXYContainer
+        :data="rows"
+        :margin="{ top: 4 }"
+        :y-domain="[0, max]"
+        :padding="{ top: 0 }"
       >
-        <div
-          class="w-full rounded-t-[3px] transition-opacity group-hover:opacity-75"
-          :style="{
-            height: barHeight(day.count) + 'px',
-            background: i >= props.data.length - 5 ? '#1d4ed8' : '#B9C3D6',
-          }"
+        <VisStackedBar
+          :x="(d) => d.index"
+          :y="(d) => d.count"
+          :color="barColor"
+          :rounded-corners="3"
+          :bar-padding="0.15"
         />
-        <div
-          class="font-mono text-[9px] text-faint truncate w-full text-center leading-none"
-        >
-          {{ day.label }}
-        </div>
-      </div>
-    </div>
+        <VisLine
+          v-if="props.baseline > 0"
+          :x="(d) => d.index"
+          :y="() => props.baseline"
+          color="var(--color-baseline)"
+          :line-width="1"
+          :line-dash-array="[4, 4]"
+        />
+        <VisAxis
+          type="x"
+          :tick-format="(i) => rows[i]?.label ?? ''"
+          :tick-values="rows.map((r) => r.index)"
+          tick-text-fit-mode="trim"
+          tick-text-adaptive-sets
+          :grid-line="false"
+          :tick-line="false"
+          :domain-line="false"
+        />
+        <ChartTooltip />
+        <ChartCrosshair :template="tooltipTemplate" color="transparent" />
+      </VisXYContainer>
+    </ChartContainer>
   </div>
 </template>
 
 <script setup>
 import { computed } from "vue";
+import { VisAxis, VisLine, VisStackedBar, VisXYContainer } from "@unovis/vue";
+import {
+  ChartContainer,
+  ChartCrosshair,
+  ChartTooltip,
+  ChartTooltipContent,
+  componentToString,
+} from "@/components/ui/chart";
 
 const props = defineProps({
   data: { type: Array, default: () => [] },
   baseline: { type: Number, default: 0 },
 });
 
-const max = computed(() => Math.max(...props.data.map((d) => d.count), 1));
+const RECENT_DAYS = 5;
 
-const BAR_MAX_H = 148;
+const chartConfig = {
+  count: { label: "Shipped", color: "var(--color-blue)" },
+  vsAvg: { label: "vs avg", color: "var(--color-faint)" },
+  earlier: { color: "#B9C3D6" },
+  baseline: { color: "color-mix(in srgb, var(--color-blue) 40%, transparent)" },
+};
 
-function barHeight(count) {
-  return Math.max(2, Math.round((count / max.value) * BAR_MAX_H));
+const rows = computed(() =>
+  props.data.map((day, index) => ({
+    index,
+    label: day.label,
+    count: day.count,
+    vsAvg: props.baseline ? vsAvg(day.count) : undefined,
+  })),
+);
+
+const max = computed(() =>
+  Math.max(...props.data.map((d) => d.count), props.baseline, 1),
+);
+
+function barColor(d) {
+  return d.index >= rows.value.length - RECENT_DAYS
+    ? "var(--color-count)"
+    : "var(--color-earlier)";
 }
 
-function throughputTip(day) {
-  const n = `${day.count} ${day.count === 1 ? "issue" : "issues"} shipped`;
-  if (!props.baseline) return `${day.label}\n${n}`;
-  const diff = +(day.count - props.baseline).toFixed(1);
-  const vs = diff === 0 ? "at avg" : `${diff > 0 ? "+" : ""}${diff} vs avg`;
-  return `${day.label}\n${n} · ${vs}`;
+function vsAvg(count) {
+  const diff = +(count - props.baseline).toFixed(1);
+  if (diff === 0) return "at avg";
+  return `${diff > 0 ? "+" : ""}${diff}`;
 }
 
-const baselineY = computed(() => {
-  if (!props.baseline || max.value === 0) return 0;
-  return Math.round((props.baseline / max.value) * BAR_MAX_H) + 16;
+const tooltipTemplate = componentToString(chartConfig, ChartTooltipContent, {
+  labelFormatter: (i) => rows.value[i]?.label,
 });
 </script>

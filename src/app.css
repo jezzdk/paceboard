@@ -1,4 +1,17 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap");
+
 @import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Shorthands the shadcn-vue components use for Reka's data-state / data-orientation */
+@custom-variant data-open (&:where([data-state="open"]));
+@custom-variant data-closed (&:where([data-state="closed"]));
+@custom-variant data-checked (&:where([data-state="checked"]));
+@custom-variant data-unchecked (&:where([data-state="unchecked"]));
+@custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
+@custom-variant data-vertical (&:where([data-orientation="vertical"]));
 
 /* ── Design tokens ─────────────────────────────────────────────────── */
 @theme {
@@ -10,7 +23,6 @@
   --color-panel-2: #fafafb;
   --color-inset: #eef0f3;
   --color-ink: #111318;
-  --color-muted: #4b5160;
   --color-faint: #8a909c;
   --color-line: #e3e5ea;
   --color-line-2: #eef0f3;
@@ -39,7 +51,7 @@
   --color-panel-2: #263347;
   --color-inset: #334155;
   --color-ink: #f1f5f9;
-  --color-muted: #94a3b8;
+  --muted-foreground: #94a3b8;
   --color-faint: #64748b;
   --color-line: #334155;
   --color-line-2: #1e293b;
@@ -83,26 +95,79 @@
   }
 }
 
-/* Chart tooltip (see src/lib/tooltip.js) */
-.pb-tip {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 50;
-  pointer-events: none;
-  white-space: pre-line;
-  max-width: 260px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: var(--color-ink);
-  color: var(--color-panel);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 11px;
-  line-height: 1.45;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-  opacity: 0;
-  transition: opacity 80ms ease;
+@theme inline {
+  --font-heading: var(--font-sans);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
-.pb-tip[data-open="true"] {
-  opacity: 1;
+
+/* shadcn-vue tokens, mapped onto the Paceboard palette so data-theme drives both */
+:root {
+  --radius: 0.625rem;
+  --background: var(--color-bg);
+  --foreground: var(--color-ink);
+  --card: var(--color-panel);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-panel);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-blue);
+  --primary-foreground: var(--color-panel);
+  --secondary: var(--color-inset);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-inset);
+  --muted-foreground: #4b5160;
+  --accent: var(--color-inset);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-red);
+  --border: var(--color-line);
+  --input: var(--color-line);
+  --ring: var(--color-blue);
+  --chart-1: var(--color-blue);
+  --chart-2: var(--color-green);
+  --chart-3: var(--color-amber);
+  --chart-4: var(--color-red);
+  --chart-5: var(--color-faint);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
 }

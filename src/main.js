@@ -1,6 +1,6 @@
 import { createApp } from "vue";
+import "vue-sonner/style.css";
 import "./app.css";
 import App from "./App.vue";
-import { tooltip } from "./lib/tooltip.js";
 
-createApp(App).directive("tip", tooltip).mount("#app");
+createApp(App).mount("#app");

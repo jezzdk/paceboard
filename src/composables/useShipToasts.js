@@ -1,26 +1,32 @@
-import { ref } from "vue";
+import { markRaw } from "vue";
+import { toast } from "vue-sonner";
+import ShipToast from "../components/ShipToast.vue";
 
 const VISIBLE_MS = 8000;
 const STAGGER_MS = 1500;
-const MAX_VISIBLE = 4;
 
-const toasts = ref([]);
 const announced = new Set();
+const shown = new Map();
 let seq = 0;
 
-function dismiss(key) {
-  toasts.value = toasts.value.filter((t) => t.key !== key);
-}
-
-// Each showing gets its own key, so replaying an issue that is still on
+// Each showing gets its own toast id, so replaying an issue that is still on
 // screen restarts its toast instead of stacking a duplicate.
 function show(issue) {
-  const toast = { ...issue, key: ++seq };
-  toasts.value = [
-    ...toasts.value.filter((t) => t.id !== issue.id),
-    toast,
-  ].slice(-MAX_VISIBLE);
-  setTimeout(() => dismiss(toast.key), VISIBLE_MS);
+  if (shown.has(issue.id)) toast.dismiss(shown.get(issue.id));
+  const toastId = `${issue.id}:${++seq}`;
+  shown.set(issue.id, toastId);
+  toast.custom(markRaw(ShipToast), {
+    id: toastId,
+    duration: VISIBLE_MS,
+    unstyled: true,
+    componentProps: { issue, toastId },
+    onDismiss: () => forget(issue.id, toastId),
+    onAutoClose: () => forget(issue.id, toastId),
+  });
+}
+
+function forget(issueId, toastId) {
+  if (shown.get(issueId) === toastId) shown.delete(issueId);
 }
 
 function announce(issues) {
@@ -30,5 +36,5 @@ function announce(issues) {
 }
 
 export function useShipToasts() {
-  return { toasts, announce, show, dismiss };
+  return { announce, show };
 }

@@ -1,44 +1,59 @@
 <template>
-  <div class="relative flex">
-    <span
-      v-if="dot"
-      aria-hidden="true"
-      class="absolute left-[14px] top-1/2 -mt-[5px] w-[10px] h-[10px] rounded-full pointer-events-none"
-      :style="{ background: dot }"
-    />
-    <select
+  <Select v-model="selected">
+    <SelectTrigger
       v-bind="$attrs"
-      v-model="model"
-      :class="[
-        'flex-1 min-w-0 min-h-[44px] pr-[36px] appearance-none rounded-[8px] border border-line bg-bg text-ink text-[14px] font-[500] focus:outline-none focus:border-blue disabled:opacity-60',
-        dot ? 'pl-[34px]' : 'pl-[12px]',
-      ]"
+      class="w-full min-h-[44px] h-auto rounded-[8px] border-line bg-bg dark:bg-bg dark:hover:bg-bg px-[12px] text-ink text-[14px] font-[500] focus-visible:border-blue focus-visible:ring-0"
     >
-      <slot />
-    </select>
-    <svg
-      aria-hidden="true"
-      class="absolute right-[12px] top-1/2 -mt-[7px] text-muted pointer-events-none"
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  </div>
+      <SelectValue />
+    </SelectTrigger>
+    <SelectContent>
+      <SelectItem
+        v-for="opt in options"
+        :key="toKey(opt.value)"
+        :value="toKey(opt.value)"
+        class="text-[14px] py-[6px]"
+      >
+        <span
+          v-if="opt.color"
+          aria-hidden="true"
+          class="w-[10px] h-[10px] rounded-full shrink-0"
+          :style="{ background: opt.color }"
+        />
+        {{ opt.label }}
+      </SelectItem>
+    </SelectContent>
+  </Select>
 </template>
 
 <script setup>
+import { computed } from "vue";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 defineOptions({ inheritAttrs: false });
 
 const model = defineModel({ type: [String, Number, null], default: null });
 
-defineProps({
-  dot: { type: String, default: "" },
+const props = defineProps({
+  options: { type: Array, required: true },
+});
+
+// Reka's Select can't hold null, which settings use for "no filter".
+const NULL_KEY = "__null__";
+
+function toKey(value) {
+  return value === null ? NULL_KEY : value;
+}
+
+const selected = computed({
+  get: () => toKey(model.value),
+  set: (key) => {
+    model.value = props.options.find((o) => toKey(o.value) === key).value;
+  },
 });
 </script>

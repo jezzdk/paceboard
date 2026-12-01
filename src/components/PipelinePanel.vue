@@ -22,44 +22,52 @@
     </div>
 
     <div v-else class="flex flex-col gap-[10px]">
-      <div
-        v-for="state in props.states"
-        :key="state.name"
-        v-tip="
-          `${state.name}\n${state.count} of ${props.total} in progress · ${pct(state.count)}%`
-        "
-        class="flex flex-col gap-[4px] group cursor-default"
-      >
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-[6px]">
-            <span
-              class="w-[8px] h-[8px] rounded-full shrink-0"
-              :style="{ background: state.color }"
-            />
-            <span class="text-[12px] text-muted truncate">{{
-              state.name
-            }}</span>
+      <Tooltip v-for="state in props.states" :key="state.name">
+        <TooltipTrigger as-child>
+          <div class="flex flex-col gap-[4px] group cursor-default">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-[6px]">
+                <span
+                  class="w-[8px] h-[8px] rounded-full shrink-0"
+                  :style="{ background: state.color }"
+                />
+                <span class="text-[12px] text-muted-foreground truncate">{{
+                  state.name
+                }}</span>
+              </div>
+              <span class="font-mono text-[12px] text-faint ml-2 shrink-0">{{
+                state.count
+              }}</span>
+            </div>
+            <div class="h-[5px] rounded-full bg-inset overflow-hidden">
+              <div
+                class="h-full rounded-full transition-all group-hover:opacity-75"
+                :style="{
+                  width:
+                    (props.total > 0 ? (state.count / props.total) * 100 : 0) +
+                    '%',
+                  background: state.color,
+                }"
+              />
+            </div>
           </div>
-          <span class="font-mono text-[12px] text-faint ml-2 shrink-0">{{
-            state.count
-          }}</span>
-        </div>
-        <div class="h-[5px] rounded-full bg-inset overflow-hidden">
-          <div
-            class="h-full rounded-full transition-all group-hover:opacity-75"
-            :style="{
-              width:
-                (props.total > 0 ? (state.count / props.total) * 100 : 0) + '%',
-              background: state.color,
-            }"
-          />
-        </div>
-      </div>
+        </TooltipTrigger>
+        <TooltipContent>
+          {{ state.name }}<br />{{ state.count }} of {{ props.total }} in
+          progress · {{ pct(state.count) }}%
+        </TooltipContent>
+      </Tooltip>
     </div>
   </div>
 </template>
 
 <script setup>
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
 const props = defineProps({
   states: { type: Array, default: () => [] },
   total: { type: Number, default: 0 },

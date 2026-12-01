@@ -34,8 +34,7 @@
         <div
           v-for="day in props.data"
           :key="day.label"
-          v-tip="`${day.label}\nCreated ${day.created} · Fixed ${day.fixed}`"
-          class="flex-1 flex justify-center items-end gap-[4px] group cursor-default"
+          class="flex-1 flex justify-center items-end gap-[4px]"
         >
           <div
             v-for="bar in [
@@ -46,15 +45,12 @@
             class="relative flex-1 max-w-[32px] h-full flex items-end"
           >
             <div
-              :class="[
-                'w-full rounded-t-[3px] transition-opacity group-hover:opacity-75',
-                bar.cls,
-              ]"
+              :class="['w-full rounded-t-[3px]', bar.cls]"
               :style="{ height: barPct(bar.n) }"
             >
               <span
                 v-if="bar.n > 0"
-                class="absolute left-0 right-0 -translate-y-full pb-[2px] text-center font-mono text-[10px] text-muted leading-none"
+                class="absolute left-0 right-0 -translate-y-full pb-[2px] text-center font-mono text-[10px] text-muted-foreground leading-none"
                 >{{ bar.n }}</span
               >
             </div>

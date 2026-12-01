@@ -1,39 +1,28 @@
 <template>
-  <div
-    v-if="open"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 animate-fade-in"
-    @click.self="$emit('close')"
-  >
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="settings-title"
-      class="bg-panel border border-line rounded-[var(--radius-card)] shadow-[var(--shadow-card)] w-[528px] max-w-full max-h-[92vh] flex flex-col text-ink"
+  <Dialog :open="open" @update:open="(v) => !v && $emit('close')">
+    <DialogContent
+      :show-close-button="false"
+      class="bg-panel border border-line ring-0 rounded-[var(--radius-card)] shadow-[var(--shadow-card)] w-[528px] max-w-[calc(100%-2rem)] sm:max-w-[528px] max-h-[92vh] flex flex-col gap-0 p-0 text-ink"
     >
       <header
         class="flex items-center justify-between pl-6 pr-4 pt-4 pb-3 border-b border-line-2 shrink-0"
       >
-        <h2 id="settings-title" class="text-[18px] font-[700]">Settings</h2>
-        <button
-          ref="closeButton"
-          type="button"
-          aria-label="Close settings"
-          class="w-11 h-11 flex items-center justify-center rounded-[8px] text-muted hover:text-ink hover:bg-inset transition-colors"
-          @click="$emit('close')"
-        >
-          <svg
-            aria-hidden="true"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
+        <DialogTitle class="text-[18px] font-[700] leading-normal">
+          Settings
+        </DialogTitle>
+        <DialogDescription class="sr-only">
+          Configure which Linear data Paceboard tracks and how it is shown.
+        </DialogDescription>
+        <DialogClose as-child>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Close settings"
+            class="size-11 rounded-[8px]"
           >
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
+            <XIcon class="size-[18px]" />
+          </Button>
+        </DialogClose>
       </header>
 
       <div class="overflow-y-auto flex-1 px-6 pt-5 pb-2 flex flex-col gap-7">
@@ -42,13 +31,13 @@
           class="flex items-center gap-3 text-[13px] text-red bg-red-bg rounded-[8px] px-3 py-2"
         >
           {{ catalog.error.value }}
-          <button
-            type="button"
-            class="ml-auto font-[600] underline"
+          <Button
+            variant="link"
+            class="ml-auto h-auto p-0 font-[600] text-red underline"
             @click="catalog.load(draft.teamId)"
           >
             Retry
-          </button>
+          </Button>
         </p>
 
         <SettingsSection title="Linear team">
@@ -58,13 +47,9 @@
           <SettingsSelect
             v-model="draft.teamId"
             aria-label="Linear team"
+            :options="teamOptions"
             @update:model-value="onTeamChange"
-          >
-            <option :value="null">All teams</option>
-            <option v-for="t in catalog.teams.value" :key="t.id" :value="t.id">
-              {{ t.name }} ({{ t.key }})
-            </option>
-          </SettingsSelect>
+          />
         </SettingsSection>
 
         <SettingsSection title="Team members">
@@ -149,28 +134,26 @@
             <em>started</em> state until it is shipped.
           </template>
           <fieldset class="flex flex-col gap-1">
-            <legend class="text-[13px] font-[600] text-muted mb-[6px]">
+            <legend
+              class="text-[13px] font-[600] text-muted-foreground mb-[6px]"
+            >
               Issues that skip straight to Done
             </legend>
-            <label
-              v-for="opt in cycleOptions"
-              :key="opt.value"
-              class="flex items-center gap-[10px] min-h-[40px] text-[14px] cursor-pointer"
-            >
-              <input
-                v-model="draft.cycleNoStart"
-                type="radio"
-                name="cycle-no-start"
-                :value="opt.value"
-                class="w-[18px] h-[18px] m-0 accent-blue"
-              />
-              {{ opt.label }}
-              <span
-                v-if="opt.value === SETTING_DEFAULTS.cycleNoStart"
-                class="text-[12px] text-muted"
-                >(default)</span
+            <RadioGroup v-model="draft.cycleNoStart" class="gap-0">
+              <Label
+                v-for="opt in cycleOptions"
+                :key="opt.value"
+                class="flex items-center gap-[10px] min-h-[40px] text-[14px] font-normal cursor-pointer"
               >
-            </label>
+                <RadioGroupItem :value="opt.value" class="size-[18px]" />
+                {{ opt.label }}
+                <span
+                  v-if="opt.value === SETTING_DEFAULTS.cycleNoStart"
+                  class="text-[12px] text-muted-foreground"
+                  >(default)</span
+                >
+              </Label>
+            </RadioGroup>
           </fieldset>
         </SettingsSection>
 
@@ -182,12 +165,8 @@
           <SettingsSelect
             v-model="draft.bugLabel"
             aria-label="Bug label"
-            :dot="bugLabelColor"
-          >
-            <option v-for="l in bugLabelOptions" :key="l.name" :value="l.name">
-              {{ l.name }}
-            </option>
-          </SettingsSelect>
+            :options="bugLabelOptions"
+          />
         </SettingsSection>
 
         <SettingsSection title="Work mix categories">
@@ -207,34 +186,34 @@
           </template>
           <div class="grid grid-cols-2 gap-3">
             <div class="flex flex-col gap-[6px]">
-              <label
+              <Label
                 for="settings-window"
-                class="text-[13px] font-[600] text-muted"
-                >Window</label
+                class="text-[13px] font-[600] text-muted-foreground"
+                >Window</Label
               >
               <SettingsSelect
                 id="settings-window"
                 v-model="draft.baselineWorkdays"
-              >
-                <option v-for="n in BASELINE_OPTIONS" :key="n" :value="n">
-                  Last {{ n }} workdays
-                </option>
-              </SettingsSelect>
+                :options="baselineOptions"
+              />
             </div>
             <div class="flex flex-col gap-[6px]">
-              <label for="settings-tz" class="text-[13px] font-[600] text-muted"
-                >Day starts in</label
+              <Label
+                for="settings-tz"
+                class="text-[13px] font-[600] text-muted-foreground"
+                >Day starts in</Label
               >
-              <SettingsSelect id="settings-tz" v-model="draft.dayTimezone">
-                <option value="local">
-                  {{ localTimezone }}
-                </option>
-                <option value="UTC">UTC</option>
-              </SettingsSelect>
+              <SettingsSelect
+                id="settings-tz"
+                v-model="draft.dayTimezone"
+                :options="timezoneOptions"
+              />
             </div>
           </div>
           <fieldset class="flex flex-col gap-[6px]">
-            <legend class="text-[13px] font-[600] text-muted mb-[6px]">
+            <legend
+              class="text-[13px] font-[600] text-muted-foreground mb-[6px]"
+            >
               Workdays
             </legend>
             <div class="flex flex-wrap gap-[6px]">
@@ -270,7 +249,6 @@
             <ToggleChip
               :pressed="draft.shipSound && draft.shipSoundCustom"
               :disabled="!draft.shipSound"
-              class="disabled:opacity-50 disabled:pointer-events-none"
               @click="draft.shipSoundCustom = !draft.shipSoundCustom"
             >
               Use assignee's own sound
@@ -316,51 +294,54 @@
           <SettingsSelect
             v-model="draft.pollIntervalMs"
             aria-label="Refresh interval"
-          >
-            <option
-              v-for="opt in pollOptions"
-              :key="opt.value"
-              :value="opt.value"
-            >
-              {{ opt.label }}
-            </option>
-          </SettingsSelect>
+            :options="pollOptions"
+          />
         </SettingsSection>
       </div>
 
       <footer
         class="flex items-center justify-between gap-3 px-6 py-4 mt-3 border-t border-line-2 shrink-0"
       >
-        <button
-          type="button"
-          class="min-h-[44px] px-1 text-[14px] font-[500] text-muted hover:text-ink transition-colors"
+        <Button
+          variant="ghost"
+          class="min-h-[44px] h-auto px-1 text-[14px] font-[500] hover:bg-transparent"
           @click="resetDefaults"
         >
           Reset to defaults
-        </button>
+        </Button>
         <div class="flex gap-[10px]">
-          <button
-            type="button"
-            class="min-h-[44px] px-4 rounded-[8px] border border-line bg-panel text-[14px] font-[500] hover:border-muted transition-colors"
+          <Button
+            variant="outline"
+            class="min-h-[44px] h-auto px-4 rounded-[8px] text-[14px] font-[500]"
             @click="$emit('close')"
           >
             Cancel
-          </button>
-          <button
-            type="button"
-            class="min-h-[44px] px-[18px] rounded-[8px] bg-blue text-panel text-[14px] font-[600] hover:opacity-90 transition-opacity"
+          </Button>
+          <Button
+            class="min-h-[44px] h-auto px-[18px] rounded-[8px] text-[14px] font-[600]"
             @click="save"
           >
             Save
-          </button>
+          </Button>
         </div>
       </footer>
-    </div>
-  </div>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <script setup>
-import { computed, nextTick, reactive, ref, watch } from "vue";
+import { computed, reactive, watch } from "vue";
+import { XIcon } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import SettingsSection from "./settings/SettingsSection.vue";
 import SettingsSelect from "./settings/SettingsSelect.vue";
 import ToggleChip from "./settings/ToggleChip.vue";
@@ -403,9 +384,6 @@ const cycleOptions = [
 
 const localTimezone =
   Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
-
-const closeButton = ref(null);
-let opener = null;
 
 // Edits stay in this draft until Save. For memberIds, pipeline, shipped and
 // workMix, null means "the default for this team" rather than an explicit list.
@@ -453,17 +431,10 @@ function loadDraft() {
 
 watch(
   () => props.open,
-  async (open) => {
-    if (!open) {
-      opener?.focus();
-      opener = null;
-      return;
-    }
-    opener = document.activeElement;
+  (open) => {
+    if (!open) return;
     loadDraft();
     catalog.load(draft.teamId);
-    await nextTick();
-    closeButton.value?.focus();
   },
   { immediate: true },
 );
@@ -511,17 +482,31 @@ function orDefault(list, defaults) {
   return list && !sameSet(list, defaults) ? list : null;
 }
 
+const teamOptions = computed(() => [
+  { value: null, label: "All teams" },
+  ...catalog.teams.value.map((t) => ({
+    value: t.id,
+    label: `${t.name} (${t.key})`,
+  })),
+]);
+
 const bugLabelOptions = computed(() => {
   const labels = catalog.labels.value;
-  return labels.some((l) => l.name === draft.bugLabel)
+  const all = labels.some((l) => l.name === draft.bugLabel)
     ? labels
     : [{ name: draft.bugLabel, color: "" }, ...labels];
+  return all.map((l) => ({ value: l.name, label: l.name, color: l.color }));
 });
 
-const bugLabelColor = computed(
-  () =>
-    catalog.labels.value.find((l) => l.name === draft.bugLabel)?.color || "",
-);
+const baselineOptions = BASELINE_OPTIONS.map((n) => ({
+  value: n,
+  label: `Last ${n} workdays`,
+}));
+
+const timezoneOptions = [
+  { value: "local", label: localTimezone },
+  { value: "UTC", label: "UTC" },
+];
 
 const mixMapping = computed({
   get: () =>

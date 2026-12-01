@@ -18,55 +18,57 @@
         <span
           v-for="name in model[category]"
           :key="name"
-          class="inline-flex items-center gap-[6px] pl-[9px] pr-[3px] py-[2px] rounded-full bg-panel border border-line text-[12px] font-[500] text-muted"
+          class="inline-flex items-center gap-[6px] pl-[9px] pr-[3px] py-[2px] rounded-full bg-panel border border-line text-[12px] font-[500] text-muted-foreground"
         >
           <span
             aria-hidden="true"
             class="w-[8px] h-[8px] rounded-full"
             :style="{ background: colorOf(name) }"
           />{{ name }}
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-xs"
             :aria-label="`Remove ${name} from ${category}`"
-            class="w-[20px] h-[20px] flex items-center justify-center rounded-full text-faint hover:text-ink hover:bg-inset transition-colors"
+            class="size-[20px] rounded-full text-faint"
             @click="remove(category, name)"
           >
-            <svg
-              aria-hidden="true"
-              width="10"
-              height="10"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              stroke-linecap="round"
-            >
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
+            <XIcon class="size-[10px]" />
+          </Button>
         </span>
-        <select
-          :aria-label="`Add a label to ${category}`"
-          class="min-h-[26px] max-w-[150px] px-[8px] rounded-full border border-dashed border-line bg-transparent text-[12px] text-faint hover:text-ink hover:border-muted focus:outline-none focus:border-blue"
-          :value="''"
-          @change="add(category, $event)"
+        <Select
+          :key="`${category}:${model[category].length}`"
+          @update:model-value="(name) => add(category, name)"
         >
-          <option value="" disabled>+ Add label</option>
-          <option
-            v-for="l in unassignedTo(category)"
-            :key="l.name"
-            :value="l.name"
+          <SelectTrigger
+            size="sm"
+            :aria-label="`Add a label to ${category}`"
+            class="min-h-[26px] h-[26px] max-w-[150px] px-[8px] rounded-full border-dashed border-line bg-transparent dark:bg-transparent text-[12px] text-faint hover:text-ink hover:border-muted-foreground focus-visible:border-blue focus-visible:ring-0"
           >
-            {{ l.name }}
-          </option>
-        </select>
+            <SelectValue placeholder="+ Add label" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="l in unassignedTo(category)"
+              :key="l.name"
+              :value="l.name"
+              class="text-[13px]"
+            >
+              <span
+                aria-hidden="true"
+                class="w-[8px] h-[8px] rounded-full shrink-0"
+                :style="{ background: colorOf(l.name) }"
+              />
+              {{ l.name }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
       </span>
     </div>
     <div
       class="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-[12px] px-[12px] py-[10px] bg-panel-2"
     >
       <span
-        class="flex items-center gap-[8px] text-[14px] font-[600] text-muted"
+        class="flex items-center gap-[8px] text-[14px] font-[600] text-muted-foreground"
       >
         <span
           aria-hidden="true"
@@ -74,13 +76,22 @@
           :style="{ background: CATEGORY_COLORS.Untyped }"
         />Untyped
       </span>
-      <span class="text-[13px] text-muted">Everything else</span>
+      <span class="text-[13px] text-muted-foreground">Everything else</span>
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed } from "vue";
+import { XIcon } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { CATEGORY_COLORS, MIX_CATEGORIES } from "../../lib/workMix.js";
 
 const model = defineModel({ type: Object, required: true });
@@ -109,10 +120,7 @@ function remove(category, name) {
 }
 
 // A label lives in one category only, so adding it moves it.
-function add(category, event) {
-  const name = event.target.value;
-  event.target.value = "";
-  if (!name) return;
+function add(category, name) {
   const next = Object.fromEntries(
     MIX_CATEGORIES.map((c) => [c, model.value[c].filter((n) => n !== name)]),
   );

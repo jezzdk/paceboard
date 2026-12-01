@@ -16,7 +16,7 @@
       <!-- Stepper -->
       <ol
         aria-label="Setup progress"
-        class="self-center flex flex-wrap items-center justify-center gap-[10px] font-mono text-[12px] text-muted"
+        class="self-center flex flex-wrap items-center justify-center gap-[10px] font-mono text-[12px] text-muted-foreground"
       >
         <template v-for="(label, i) in STEP_LABELS" :key="i">
           <li
@@ -63,8 +63,8 @@
       </ol>
 
       <!-- Card -->
-      <div
-        class="bg-panel border border-line rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-8 flex flex-col gap-5"
+      <Card
+        class="bg-panel text-ink text-base ring-0 border border-line rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-8 gap-5"
       >
         <!-- Step 1: Connect -->
         <template v-if="step === 1">
@@ -72,12 +72,12 @@
             <h1 class="text-[18px] font-[650] tracking-[-0.01em] leading-tight">
               Connect Linear
             </h1>
-            <p class="text-[13px] text-muted mt-1">
+            <p class="text-[13px] text-muted-foreground mt-1">
               Paceboard needs read-only access to your workspace.
             </p>
           </div>
 
-          <div class="flex flex-col gap-2 text-[12.5px] text-muted">
+          <div class="flex flex-col gap-2 text-[12.5px] text-muted-foreground">
             <div class="flex items-center gap-2">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                 <circle
@@ -121,68 +121,56 @@
           <div v-if="oauthAvailable" class="flex flex-col gap-3">
             <div
               v-if="oauthStatus === 'exchanging'"
-              class="flex items-center justify-center gap-2 py-3 text-[13px] font-mono text-muted"
+              class="flex items-center justify-center gap-2 py-3 text-[13px] font-mono text-muted-foreground"
             >
               <span
                 class="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin"
               />
               Completing authorization…
             </div>
-            <button
+            <Button
               v-else
-              type="button"
-              class="w-full px-4 py-[11px] rounded-[10px] bg-ink text-panel text-[13.5px] font-[600] hover:opacity-90 transition-opacity"
+              variant="ink"
+              class="w-full h-auto px-4 py-[11px] rounded-[10px] text-[13.5px] font-[600]"
               @click="startOAuth"
             >
               Connect with Linear
-            </button>
+            </Button>
             <div
               v-if="oauthStatus === 'error' && oauthError"
               class="text-[12px] text-red bg-red-bg px-3 py-2 rounded-[8px] font-mono"
             >
               {{ oauthError }}
             </div>
-            <button
-              type="button"
-              class="self-center text-[12px] font-mono text-faint hover:text-ink transition-colors"
+            <Button
+              variant="ghost"
+              class="self-center h-auto p-0 text-[12px] font-mono font-normal text-faint hover:bg-transparent"
               @click="patOpen = !patOpen"
             >
               {{
                 patOpen ? "Hide manual key entry" : "Or use a personal API key"
               }}
-            </button>
+            </Button>
           </div>
 
           <template v-if="patOpen || !oauthAvailable">
-            <div class="border border-line rounded-[10px] overflow-hidden">
-              <button
-                type="button"
+            <Collapsible
+              v-model:open="helpOpen"
+              class="border border-line rounded-[10px] overflow-hidden"
+            >
+              <CollapsibleTrigger
                 class="w-full flex items-center justify-between px-4 py-3 text-left text-[12.5px] font-[550]"
-                @click="helpOpen = !helpOpen"
               >
                 <span>How to get a Linear personal API key</span>
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 20 20"
-                  fill="none"
+                <ChevronDownIcon
                   :class="[
-                    'transition-transform text-muted',
+                    'size-[14px] transition-transform text-muted-foreground',
                     helpOpen ? 'rotate-180' : '',
                   ]"
-                >
-                  <path
-                    d="M5 7l5 6 5-6"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </button>
-              <div
-                v-if="helpOpen"
-                class="px-4 pb-4 text-[12px] text-muted leading-relaxed"
+                />
+              </CollapsibleTrigger>
+              <CollapsibleContent
+                class="px-4 pb-4 text-[12px] text-muted-foreground leading-relaxed"
               >
                 <ol class="list-decimal pl-4 flex flex-col gap-1">
                   <li>
@@ -202,15 +190,18 @@
                   <li>Set scope to <strong>Read</strong> only.</li>
                   <li>Copy the key and paste it below.</li>
                 </ol>
-              </div>
-            </div>
+              </CollapsibleContent>
+            </Collapsible>
 
             <form class="flex flex-col gap-3" @submit.prevent="onSubmitPat">
-              <label class="flex flex-col gap-[6px]">
-                <span class="text-[11.5px] font-mono text-faint"
-                  >Personal API key</span
+              <div class="flex flex-col gap-[6px]">
+                <Label
+                  for="setup-pat"
+                  class="text-[11.5px] font-mono font-normal text-faint"
+                  >Personal API key</Label
                 >
-                <input
+                <Input
+                  id="setup-pat"
                   v-model="patInput"
                   type="text"
                   autocomplete="off"
@@ -218,23 +209,24 @@
                   autocorrect="off"
                   spellcheck="false"
                   placeholder="lin_api_…"
-                  class="w-full px-3 py-[9px] bg-bg border border-line rounded-[8px] text-[13px] font-mono focus:outline-none focus:border-blue"
+                  class="h-auto px-3 py-[9px] bg-bg dark:bg-bg border-line rounded-[8px] text-[13px] md:text-[13px] font-mono focus-visible:border-blue focus-visible:ring-0"
                   :disabled="patLoading"
                 />
-              </label>
+              </div>
               <div
                 v-if="patError"
                 class="text-[12px] text-red bg-red-bg px-3 py-2 rounded-[8px] font-mono"
               >
                 {{ patError }}
               </div>
-              <button
+              <Button
                 type="submit"
-                class="w-full px-4 py-[11px] rounded-[10px] bg-ink text-panel text-[13.5px] font-[600] disabled:opacity-50 hover:opacity-90 transition-opacity"
+                variant="ink"
+                class="w-full h-auto px-4 py-[11px] rounded-[10px] text-[13.5px] font-[600]"
                 :disabled="patLoading || !patInput.trim()"
               >
                 {{ patLoading ? "Verifying…" : "Connect" }}
-              </button>
+              </Button>
             </form>
           </template>
 
@@ -250,14 +242,14 @@
             <h1 class="text-[18px] font-[650] tracking-[-0.01em] leading-tight">
               Pick a team
             </h1>
-            <p class="text-[13px] text-muted mt-1">
+            <p class="text-[13px] text-muted-foreground mt-1">
               Filter metrics to a specific Linear team, or include everything.
             </p>
           </div>
 
           <div
             v-if="teamsLoading"
-            class="flex items-center gap-2 py-2 text-[13px] font-mono text-muted"
+            class="flex items-center gap-2 py-2 text-[13px] font-mono text-muted-foreground"
           >
             <span
               class="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin"
@@ -271,17 +263,12 @@
             {{ teamsError }}
           </div>
           <div v-else class="flex flex-wrap gap-[8px]">
-            <button
+            <Toggle
               v-for="t in teams"
               :key="t.id"
-              type="button"
-              :class="[
-                'flex items-center gap-[6px] px-[10px] py-[6px] rounded-full border text-[12.5px] transition-colors',
-                localTeamId === t.id
-                  ? 'border-blue bg-blue-bg text-blue font-[550]'
-                  : 'border-line bg-panel-2 text-muted hover:border-muted hover:text-ink',
-              ]"
-              @click="localTeamId = localTeamId === t.id ? null : t.id"
+              :model-value="localTeamId === t.id"
+              class="flex items-center gap-[6px] h-auto px-[10px] py-[6px] rounded-full border border-line bg-panel-2 text-[12.5px] font-normal text-muted-foreground hover:bg-panel-2 hover:border-muted-foreground hover:text-ink data-[state=on]:border-blue data-[state=on]:bg-blue-bg data-[state=on]:text-blue data-[state=on]:font-[550]"
+              @update:model-value="(on) => (localTeamId = on ? t.id : null)"
             >
               <span
                 v-if="t.icon && /\p{Emoji_Presentation}/u.test(t.icon)"
@@ -289,25 +276,25 @@
                 >{{ t.icon }}</span
               >
               {{ t.name }}
-            </button>
+            </Toggle>
           </div>
 
           <div class="flex items-center justify-between pt-1">
-            <button
-              type="button"
-              class="text-[12px] font-mono text-faint hover:text-ink transition-colors"
+            <Button
+              variant="ghost"
+              class="h-auto p-0 text-[12px] font-mono font-normal text-faint hover:bg-transparent"
               @click="step = 1"
             >
               ← Back
-            </button>
-            <button
-              type="button"
-              class="px-[16px] py-[8px] rounded-[10px] bg-ink text-panel text-[13px] font-[600] hover:opacity-90 transition-opacity disabled:opacity-50"
+            </Button>
+            <Button
+              variant="ink"
+              class="h-auto px-[16px] py-[8px] rounded-[10px] text-[13px] font-[600]"
               :disabled="teamsLoading"
               @click="onTeamContinue"
             >
               Continue →
-            </button>
+            </Button>
           </div>
         </template>
 
@@ -317,7 +304,7 @@
             <h1 class="text-[18px] font-[650] tracking-[-0.01em] leading-tight">
               Pick your team
             </h1>
-            <p class="text-[13px] text-muted mt-1">
+            <p class="text-[13px] text-muted-foreground mt-1">
               Filter metrics to specific people, or leave all deselected to
               include everyone.
             </p>
@@ -325,7 +312,7 @@
 
           <div
             v-if="membersLoading"
-            class="flex items-center gap-2 py-2 text-[13px] font-mono text-muted"
+            class="flex items-center gap-2 py-2 text-[13px] font-mono text-muted-foreground"
           >
             <span
               class="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin"
@@ -333,17 +320,12 @@
             Loading members…
           </div>
           <div v-else class="flex flex-wrap gap-[8px]">
-            <button
+            <Toggle
               v-for="m in availableMembers"
               :key="m.id"
-              type="button"
-              :class="[
-                'flex items-center gap-[6px] px-[10px] py-[6px] rounded-full border text-[12.5px] transition-colors',
-                localMemberIds !== null && localMemberIds.includes(m.id)
-                  ? 'border-blue bg-blue-bg text-blue font-[550]'
-                  : 'border-line bg-panel-2 text-muted hover:border-muted hover:text-ink',
-              ]"
-              @click="toggleMember(m.id)"
+              :model-value="localMemberIds?.includes(m.id) ?? false"
+              class="flex items-center gap-[6px] h-auto px-[10px] py-[6px] rounded-full border border-line bg-panel-2 text-[12.5px] font-normal text-muted-foreground hover:bg-panel-2 hover:border-muted-foreground hover:text-ink data-[state=on]:border-blue data-[state=on]:bg-blue-bg data-[state=on]:text-blue data-[state=on]:font-[550]"
+              @update:model-value="toggleMember(m.id)"
             >
               <img
                 v-if="m.avatarUrl"
@@ -353,36 +335,36 @@
               />
               <span
                 v-else
-                class="w-4 h-4 rounded-full bg-line text-[8px] font-[650] text-muted flex items-center justify-center shrink-0 leading-none"
+                class="w-4 h-4 rounded-full bg-line text-[8px] font-[650] text-muted-foreground flex items-center justify-center shrink-0 leading-none"
                 >{{ m.name.slice(0, 1).toUpperCase() }}</span
               >
               {{ m.name }}
-            </button>
-            <button
+            </Toggle>
+            <Button
               v-if="localMemberIds !== null"
-              type="button"
-              class="px-[10px] py-[6px] rounded-full border border-line text-[12px] text-faint hover:text-ink transition-colors"
+              variant="outline"
+              class="h-auto px-[10px] py-[6px] rounded-full bg-transparent text-[12px] font-normal text-faint hover:border-line"
               @click="localMemberIds = null"
             >
               Clear
-            </button>
+            </Button>
           </div>
 
           <div class="flex items-center justify-between pt-1">
-            <button
-              type="button"
-              class="text-[12px] font-mono text-faint hover:text-ink transition-colors"
+            <Button
+              variant="ghost"
+              class="h-auto p-0 text-[12px] font-mono font-normal text-faint hover:bg-transparent"
               @click="step = 2"
             >
               ← Back
-            </button>
-            <button
-              type="button"
-              class="px-[16px] py-[8px] rounded-[10px] bg-ink text-panel text-[13px] font-[600] hover:opacity-90 transition-opacity"
+            </Button>
+            <Button
+              variant="ink"
+              class="h-auto px-[16px] py-[8px] rounded-[10px] text-[13px] font-[600]"
               @click="onMembersContinue"
             >
               Continue →
-            </button>
+            </Button>
           </div>
         </template>
 
@@ -396,26 +378,20 @@
                   : "Building your baseline"
               }}
             </h1>
-            <p class="text-[14px] leading-[1.5] text-muted">
+            <p class="text-[14px] leading-[1.5] text-muted-foreground">
               {{ syncSummary }}
             </p>
           </div>
 
           <div class="flex flex-col gap-2">
-            <div
-              role="progressbar"
+            <Progress
+              :model-value="syncPercent"
               aria-label="Sync progress"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              :aria-valuenow="syncPercent"
-              class="h-2 rounded-full bg-inset overflow-hidden"
+              class="h-2 bg-inset [&>[data-slot=progress-indicator]]:bg-ink [&>[data-slot=progress-indicator]]:duration-300"
+            />
+            <p
+              class="flex justify-between font-mono text-[12px] text-muted-foreground"
             >
-              <div
-                class="h-full rounded-full bg-ink transition-[width] duration-300"
-                :style="{ width: syncPercent + '%' }"
-              />
-            </div>
-            <p class="flex justify-between font-mono text-[12px] text-muted">
               <span>{{ syncPercent }}%</span>
               <span>{{ syncStatusLabel }}</span>
             </p>
@@ -461,12 +437,12 @@
               <span
                 :class="[
                   'flex-auto text-[14px]',
-                  s.state === 'waiting' ? 'text-muted' : 'text-ink',
+                  s.state === 'waiting' ? 'text-muted-foreground' : 'text-ink',
                   s.state === 'running' ? 'font-[600]' : '',
                 ]"
                 >{{ s.name }}</span
               >
-              <span class="font-mono text-[12px] text-muted">{{
+              <span class="font-mono text-[12px] text-muted-foreground">{{
                 s.detail
               }}</span>
             </li>
@@ -480,43 +456,38 @@
           </div>
 
           <div class="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              class="min-h-[44px] px-1 text-[14px] font-[500] text-muted hover:text-ink transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            <Button
+              variant="ghost"
+              class="min-h-[44px] h-auto px-1 text-[14px] font-[500] hover:bg-transparent"
               :disabled="syncStatus === 'running'"
               @click="step = 3"
             >
               Back
-            </button>
-            <button
+            </Button>
+            <Button
               v-if="syncStatus === 'error'"
-              type="button"
-              class="min-h-[48px] px-[22px] rounded-[10px] bg-ink text-panel text-[15px] font-[600] hover:opacity-90 transition-opacity"
+              variant="ink"
+              class="min-h-[48px] h-auto px-[22px] rounded-[10px] text-[15px] font-[600]"
               @click="runSync"
             >
               Try again
-            </button>
-            <button
+            </Button>
+            <Button
               v-else
-              type="button"
-              :class="[
-                'min-h-[48px] px-[22px] rounded-[10px] text-[15px] font-[600] transition-opacity',
-                syncStatus === 'done'
-                  ? 'bg-ink text-panel hover:opacity-90'
-                  : 'bg-inset border border-line text-muted cursor-not-allowed',
-              ]"
+              variant="ink"
+              class="min-h-[48px] h-auto px-[22px] rounded-[10px] text-[15px] font-[600] disabled:opacity-100 disabled:bg-inset disabled:border-line disabled:text-muted-foreground"
               :disabled="syncStatus !== 'done'"
               @click="markSetupComplete"
             >
               Open dashboard
-            </button>
+            </Button>
           </div>
         </template>
-      </div>
+      </Card>
 
       <p
         v-if="step === 4"
-        class="self-center max-w-[480px] text-center font-mono text-[12px] leading-[1.6] text-muted"
+        class="self-center max-w-[480px] text-center font-mono text-[12px] leading-[1.6] text-muted-foreground"
       >
         Data is fetched straight from api.linear.app into this browser and never
         stored on a server.
@@ -527,6 +498,18 @@
 
 <script setup>
 import { ref, computed, watch, onMounted } from "vue";
+import { ChevronDownIcon } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+import { Toggle } from "@/components/ui/toggle";
 import { useLinearAuth } from "../composables/useLinearAuth.js";
 import { useSettings } from "../composables/useSettings.js";
 import { useFlowData } from "../composables/useFlowData.js";

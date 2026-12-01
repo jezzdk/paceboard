@@ -30,15 +30,20 @@
           <div
             class="flex h-[10px] rounded-full overflow-hidden gap-[2px] mb-[12px]"
           >
-            <div
-              v-for="item in period.items"
-              :key="item.name"
-              v-tip="
-                `${item.name} · ${period.label.toLowerCase()}\n${item.count} shipped · ${item.pct}%`
-              "
-              class="transition-opacity hover:opacity-75 cursor-default"
-              :style="{ width: item.pct + '%', background: item.fill }"
-            />
+            <Tooltip v-for="item in period.items" :key="item.name">
+              <TooltipTrigger as-child>
+                <div
+                  class="transition-opacity hover:opacity-75 cursor-default"
+                  :style="{ width: item.pct + '%', background: item.fill }"
+                />
+              </TooltipTrigger>
+              <TooltipContent>
+                {{ item.name }} · {{ period.label.toLowerCase() }}<br />{{
+                  item.count
+                }}
+                shipped · {{ item.pct }}%
+              </TooltipContent>
+            </Tooltip>
           </div>
 
           <!-- Legend -->
@@ -53,7 +58,9 @@
                   class="w-[8px] h-[8px] rounded-sm shrink-0"
                   :style="{ background: item.fill }"
                 />
-                <span class="text-[12px] text-muted">{{ item.name }}</span>
+                <span class="text-[12px] text-muted-foreground">{{
+                  item.name
+                }}</span>
               </div>
               <div class="flex items-center gap-[6px]">
                 <span class="font-mono text-[11px] text-faint">{{
@@ -74,6 +81,11 @@
 
 <script setup>
 import { computed } from "vue";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const props = defineProps({
   mix7: { type: Array, default: () => [] },
