@@ -1,65 +1,159 @@
 import { ref, computed } from "vue";
-import { linearPaginate, fetchWorkspaceMembers } from "../lib/linear.js";
-import { useSettings } from "./useSettings.js";
 import {
-  initialsOf,
-  hueOf,
-  isReviewState,
-  isBlockedState,
-} from "../lib/flowRows.js";
-export { reviewEnteredAt } from "../lib/flowRows.js";
+  linearPaginate,
+  fetchWorkspaceMembers,
+  labelFullName,
+} from "../lib/linear.js";
+import { CATEGORY_COLORS, categorize, isBugLabel } from "../lib/workMix.js";
+import { useSettings } from "./useSettings.js";
 
-const { waitingRegex, selectedMemberIds } = useSettings();
-
-const memberSet = computed(() =>
-  selectedMemberIds.value ? new Set(selectedMemberIds.value) : null,
-);
-
-function isMemberIncluded(issue) {
-  const s = memberSet.value;
-  if (!s) return true;
-  return s.has(issue.assignee?.id);
-}
+const {
+  selectedMemberIds,
+  bugLabel,
+  selectedTeamId,
+  pipelineStates,
+  shippedStates,
+  cycleNoStart,
+  workMix,
+  baselineWorkdays,
+  dayTimezone,
+  workdays,
+} = useSettings();
 
 const DAY = 86400000;
-const WEEK = 7 * DAY;
 const WEEKS_BACK = 12;
+const WEEK = 7 * DAY;
+const CHART_WORKDAYS = 20;
 
-const FLOW_QUERY = `
-  query FlowIssues($since: DateTimeOrDuration!, $after: String) {
-    issues(
-      first: 100
-      after: $after
-      filter: {
-        or: [
-          { startedAt: { gte: $since } }
-          { completedAt: { gte: $since } }
-          { state: { type: { eq: "started" } } }
-        ]
-      }
-    ) {
-      nodes {
-        id
-        identifier
-        title
-        createdAt
-        startedAt
-        completedAt
-        url
-        state { name type color }
-        assignee { id name displayName avatarUrl }
-        history(first: 50) {
-          nodes {
-            createdAt
-            fromState { name type }
-            toState { name type }
-          }
-        }
-      }
-      pageInfo { hasNextPage endCursor }
-    }
+function inUtc() {
+  return dayTimezone.value === "UTC";
+}
+
+function startOfDay(t) {
+  const d = new Date(t);
+  if (inUtc()) d.setUTCHours(0, 0, 0, 0);
+  else d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+// Half-day steps land in the neighbouring day even across 23h/25h DST days.
+function nextDay(dayStart) {
+  return startOfDay(dayStart + DAY + DAY / 2);
+}
+
+function previousDay(dayStart) {
+  return startOfDay(dayStart - DAY / 2);
+}
+
+function dayOfWeek(t) {
+  const d = new Date(t);
+  return inUtc() ? d.getUTCDay() : d.getDay();
+}
+
+function formatDay(t, options) {
+  return new Date(t).toLocaleString("en", {
+    ...options,
+    timeZone: inUtc() ? "UTC" : undefined,
+  });
+}
+
+function getLastWorkdays(n) {
+  const allowed = new Set(workdays.value);
+  const days = [];
+  let t = startOfDay(Date.now());
+  while (days.length < n) {
+    if (allowed.has(dayOfWeek(t))) days.unshift(t);
+    t = previousDay(t);
   }
-`;
+  return days;
+}
+
+function median(arr) {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+function mean(arr) {
+  if (!arr.length) return 0;
+  return arr.reduce((a, b) => a + b, 0) / arr.length;
+}
+
+function isMemberIncluded(issue) {
+  const ids = selectedMemberIds.value;
+  if (!ids || !ids.length) return true;
+  const s = new Set(ids);
+  const aid = issue.assignee?.id;
+  // include unassigned issues so throughput counts all shipped work
+  return !aid || s.has(aid);
+}
+
+function issueLabels(issue) {
+  return (issue.labels?.nodes || []).map(labelFullName);
+}
+
+function classifyIssue(issue) {
+  return categorize(issueLabels(issue), workMix.value, bugLabel.value || "Bug");
+}
+
+function isBugIssue(issue) {
+  return issueLabels(issue).some((n) => isBugLabel(n, bugLabel.value || "Bug"));
+}
+
+// With custom shipped states the moment of shipping is the first transition
+// into one of them, which only the issue history records.
+function shippedAt(issue) {
+  const names = shippedStates.value;
+  if (!names)
+    return issue.completedAt ? new Date(issue.completedAt).getTime() : null;
+  const set = new Set(names);
+  const entries = (issue.history?.nodes || [])
+    .filter((h) => set.has(h.toState?.name))
+    .map((h) => new Date(h.createdAt).getTime());
+  if (entries.length) return Math.min(...entries);
+  if (issue.completedAt && set.has(issue.state?.name))
+    return new Date(issue.completedAt).getTime();
+  return null;
+}
+
+function cycleStart(issue) {
+  if (issue.startedAt) return new Date(issue.startedAt).getTime();
+  if (cycleNoStart.value === "created" && issue.createdAt)
+    return new Date(issue.createdAt).getTime();
+  return null;
+}
+
+function flowQuery(teamId, withHistory) {
+  const teamFilter = teamId ? "team: { id: { eq: $teamId } }" : "";
+  const teamVar = teamId ? ", $teamId: ID!" : "";
+  return `
+    query FlowIssues($since: DateTimeOrDuration!, $after: String${teamVar}) {
+      issues(
+        first: ${withHistory ? 50 : 100}
+        after: $after
+        filter: {
+          ${teamFilter}
+          or: [
+            { startedAt: { gte: $since } }
+            { completedAt: { gte: $since } }
+            { state: { type: { eq: "started" } } }
+          ]
+        }
+      ) {
+        nodes {
+          id identifier title createdAt startedAt completedAt url
+          state { name type color }
+          assignee { id name displayName avatarUrl }
+          labels(first: 10) { nodes { name color parent { name } } }
+          project { name }
+          ${withHistory ? "history(first: 50) { nodes { createdAt toState { name } } }" : ""}
+        }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  `;
+}
 
 const issues = ref([]);
 const workspaceMembers = ref([]);
@@ -67,25 +161,46 @@ const loading = ref(false);
 const error = ref("");
 const fetchedAt = ref(null);
 const truncated = ref(false);
+const changelogDays = ref(1);
 let inflight = null;
+let inflightKey = null;
 
 function weeksAgo(n) {
   return new Date(Date.now() - n * WEEK).toISOString();
 }
 
-async function fetchFlow() {
-  if (inflight) return inflight;
+// onProgress({ phase: "members" | "issues", ... }) lets the setup screen show
+// live sync progress. A fetch for the same team/query shape joins the one in
+// flight; a changed one waits for it and then runs.
+async function fetchFlow({ onProgress } = {}) {
+  const teamId = selectedTeamId.value;
+  const withHistory = shippedStates.value !== null;
+  const key = `${teamId}|${withHistory}`;
+  if (inflight) {
+    if (inflightKey === key) return inflight;
+    await inflight;
+    return fetchFlow({ onProgress });
+  }
   loading.value = true;
   error.value = "";
+  inflightKey = key;
   inflight = (async () => {
     try {
+      const vars = {
+        since: weeksAgo(WEEKS_BACK),
+        ...(teamId ? { teamId } : {}),
+      };
       const [result, members] = await Promise.all([
         linearPaginate(
-          FLOW_QUERY,
-          { since: weeksAgo(WEEKS_BACK) },
+          flowQuery(teamId, withHistory),
+          vars,
           (d) => d.issues,
+          (p) => onProgress?.({ phase: "issues", ...p }),
         ),
-        fetchWorkspaceMembers(),
+        fetchWorkspaceMembers().then((m) => {
+          onProgress?.({ phase: "members", count: m.length });
+          return m;
+        }),
       ]);
       issues.value = result.nodes;
       truncated.value = result.truncated;
@@ -96,452 +211,201 @@ async function fetchFlow() {
     } finally {
       loading.value = false;
       inflight = null;
+      inflightKey = null;
     }
   })();
   return inflight;
 }
 
-function countInWindow(field, weeks) {
-  const cutoff = Date.now() - weeks * WEEK;
-  let n = 0;
-  for (const i of issues.value) {
-    if (!isMemberIncluded(i)) continue;
-    const v = i[field];
-    if (v && new Date(v).getTime() >= cutoff) n++;
-  }
-  return n;
-}
-
-function median(arr) {
-  if (!arr.length) return 0;
-  const s = [...arr].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-
-function isWaitingState(state) {
-  if (!state) return false;
-  const re = waitingRegex.value;
-  if (!re) return false;
-  return re.test(state.name || "");
-}
-
-function wipAt(t) {
-  let n = 0;
-  for (const i of issues.value) {
-    if (!isMemberIncluded(i)) continue;
-    const started = i.startedAt ? new Date(i.startedAt).getTime() : null;
-    const completed = i.completedAt ? new Date(i.completedAt).getTime() : null;
-    if (started && started <= t && (!completed || completed > t)) n++;
-  }
-  return n;
-}
-
-function cycleMedianForWeekEnding(t) {
-  const start = t - WEEK;
-  const cycles = [];
-  for (const i of issues.value) {
-    if (!isMemberIncluded(i)) continue;
-    if (!i.completedAt || !i.startedAt) continue;
-    const c = new Date(i.completedAt).getTime();
-    if (c > start && c <= t) {
-      cycles.push((c - new Date(i.startedAt).getTime()) / DAY);
-    }
-  }
-  return +median(cycles).toFixed(1);
-}
-
 export function useFlowData() {
-  const recentStarted = computed(() => countInWindow("startedAt", 4));
-  const recentCompleted = computed(() => countInWindow("completedAt", 4));
-  const netWIPChange = computed(
-    () => recentStarted.value - recentCompleted.value,
-  );
-
-  const activeIssues = computed(() =>
-    issues.value.filter(
-      (i) => i.state?.type === "started" && isMemberIncluded(i),
-    ),
-  );
-
-  const totalWIP = computed(() => activeIssues.value.length);
-
-  const reviewIssues = computed(() =>
-    activeIssues.value.filter((i) => isReviewState(i.state)),
-  );
-
-  const inReview = computed(() => reviewIssues.value.length);
-
-  const recentCompletedIssues = computed(() => {
-    const cutoff = Date.now() - WEEK;
-    return issues.value.filter((i) => {
-      if (!i.completedAt) return false;
-      if (!isMemberIncluded(i)) return false;
-      const t = new Date(i.completedAt).getTime();
-      return t >= cutoff && t <= Date.now();
-    });
-  });
-
-  const teamSize = computed(() => {
-    if (memberSet.value) return memberSet.value.size;
-    const ids = new Set();
-    for (const i of activeIssues.value) {
-      if (i.assignee?.id) ids.add(i.assignee.id);
-    }
-    return ids.size;
-  });
-
-  const avgWIP = computed(() => {
-    const n = teamSize.value;
-    return n ? +(totalWIP.value / n).toFixed(1) : 0;
-  });
-
-  const cycle = computed(() => cycleMedianForWeekEnding(Date.now()));
-
-  const weekEnds = computed(() => {
-    const now = Date.now();
-    return Array.from(
-      { length: WEEKS_BACK },
-      (_, i) => now - (WEEKS_BACK - 1 - i) * WEEK,
+  const activeIssues = computed(() => {
+    const names = pipelineStates.value ? new Set(pipelineStates.value) : null;
+    return issues.value.filter(
+      (i) =>
+        i.state?.type === "started" &&
+        (!names || names.has(i.state.name)) &&
+        isMemberIncluded(i),
     );
   });
 
-  const weekLabels = computed(() =>
-    weekEnds.value.map((t) => {
-      const d = new Date(t);
-      return `${d.toLocaleString("en", { month: "short" })} ${d.getDate()}`;
-    }),
-  );
-
-  const wipSeries = computed(() => {
-    const s = weekEnds.value.map((t) => wipAt(t));
-    s[s.length - 1] = totalWIP.value;
-    return s;
-  });
-
-  function bucketByWeek(field) {
-    const ends = weekEnds.value;
-    const counts = new Array(ends.length).fill(0);
-    for (const i of issues.value) {
-      if (!isMemberIncluded(i)) continue;
-      const v = i[field];
-      if (!v) continue;
-      const t = new Date(v).getTime();
-      for (let k = 0; k < ends.length; k++) {
-        if (t > ends[k] - WEEK && t <= ends[k]) {
-          counts[k]++;
-          break;
-        }
-      }
-    }
-    return counts;
-  }
-  const startedSeries = computed(() => bucketByWeek("startedAt"));
-  const completedSeries = computed(() => bucketByWeek("completedAt"));
-
-  function issueWaitingTime(issue, endAt) {
-    const startedAt = issue.startedAt
-      ? new Date(issue.startedAt).getTime()
-      : null;
-    if (!startedAt || !endAt || endAt <= startedAt) return null;
-    const events = (issue.history?.nodes || [])
-      .map((h) => ({
-        t: new Date(h.createdAt).getTime(),
-        from: h.fromState,
-        to: h.toState,
-      }))
-      .filter((e) => e.t >= startedAt && e.t <= endAt)
-      .sort((a, b) => a.t - b.t);
-    let waiting = 0;
-    if (events.length && isWaitingState(events[0].from)) {
-      waiting += events[0].t - startedAt;
-    } else if (!events.length && isWaitingState(issue.state)) {
-      waiting += endAt - startedAt;
-    }
-    for (let i = 0; i < events.length; i++) {
-      const end = i + 1 < events.length ? events[i + 1].t : endAt;
-      if (isWaitingState(events[i].to)) waiting += end - events[i].t;
-    }
-    return waiting;
-  }
-
-  const effBuckets = computed(() => {
-    const ends = weekEnds.value;
-    const sumActive = new Array(ends.length).fill(0);
-    const sumTotal = new Array(ends.length).fill(0);
-    for (const i of issues.value) {
-      if (!isMemberIncluded(i)) continue;
-      if (!i.completedAt || !i.startedAt) continue;
-      const completedAt = new Date(i.completedAt).getTime();
-      const startedAt = new Date(i.startedAt).getTime();
-      const cycle = completedAt - startedAt;
-      if (cycle <= 0) continue;
-      const waiting = issueWaitingTime(i, completedAt);
-      if (waiting == null) continue;
-      const active = Math.max(0, cycle - waiting);
-      for (let k = 0; k < ends.length; k++) {
-        if (completedAt > ends[k] - WEEK && completedAt <= ends[k]) {
-          sumActive[k] += active;
-          sumTotal[k] += cycle;
-          break;
-        }
-      }
-    }
-    return { sumActive, sumTotal };
-  });
-
-  const effSeries = computed(() => {
-    const { sumActive, sumTotal } = effBuckets.value;
-    return sumTotal.map((t, k) =>
-      t > 0 ? Math.round((sumActive[k] / t) * 100) : 0,
-    );
-  });
-
-  function effOverWindow(startIdx, endIdx) {
-    const { sumActive, sumTotal } = effBuckets.value;
-    let a = 0,
-      t = 0;
-    for (let k = startIdx; k < endIdx; k++) {
-      a += sumActive[k];
-      t += sumTotal[k];
-    }
-    return { active: a, total: t };
-  }
-
-  const eff = computed(() => {
-    const { active, total } = effOverWindow(0, WEEKS_BACK);
-    let a = active,
-      t = total;
-    const now = Date.now();
-    for (const i of activeIssues.value) {
-      if (!i.startedAt) continue;
-      const startedAt = new Date(i.startedAt).getTime();
-      const cycle = now - startedAt;
-      if (cycle <= 0) continue;
-      const waiting = issueWaitingTime(i, now);
-      if (waiting == null) continue;
-      a += Math.max(0, cycle - waiting);
-      t += cycle;
-    }
-    return t > 0 ? Math.round((a / t) * 100) : 0;
-  });
-
-  const prevEff = computed(() => {
-    const { active, total } = effOverWindow(0, WEEKS_BACK);
-    return total > 0 ? Math.round((active / total) * 100) : 0;
-  });
-
-  const cycleSeries = computed(() => {
-    const s = weekEnds.value.map((t) => cycleMedianForWeekEnding(t));
-    s[s.length - 1] = cycle.value;
-    return s;
-  });
-  const avgWipSeries = computed(() => {
-    const n = teamSize.value || 1;
-    const s = wipSeries.value.map((w) => +(w / n).toFixed(2));
-    s[s.length - 1] = avgWIP.value;
-    return s;
-  });
-
-  function activeAt(issue, t) {
-    const s = issue.startedAt ? new Date(issue.startedAt).getTime() : null;
-    const c = issue.completedAt ? new Date(issue.completedAt).getTime() : null;
-    return s != null && s <= t && (!c || c > t);
-  }
-
-  function agingCountAt(t, minDays) {
-    const cutoff = minDays * DAY;
-    let n = 0;
-    for (const i of issues.value) {
-      if (!isMemberIncluded(i)) continue;
-      if (!activeAt(i, t)) continue;
-      const s = new Date(i.startedAt).getTime();
-      if (t - s > cutoff) n++;
-    }
-    return n;
-  }
-
-  const AGING_THRESHOLDS = [7, 14, 30];
-
-  const agingBuckets = computed(() => {
-    const now = Date.now();
-    return AGING_THRESHOLDS.map((m) => {
-      const cutoff = m * DAY;
-      let n = 0;
-      for (const i of activeIssues.value) {
-        if (!i.startedAt) continue;
-        if (now - new Date(i.startedAt).getTime() > cutoff) n++;
-      }
-      return n;
-    });
-  });
-
-  const prevAging = computed(() => {
-    const t = Date.now() - WEEK;
-    return AGING_THRESHOLDS.map((m) => agingCountAt(t, m));
-  });
-
-  const agingSeries = computed(() => {
-    const ends = weekEnds.value;
-    const cur = agingBuckets.value;
-    return AGING_THRESHOLDS.map((m, k) => {
-      const s = ends.map((t) => agingCountAt(t, m));
-      s[s.length - 1] = cur[k];
-      return s;
-    });
-  });
-
-  function reviewIntervals(issue) {
-    const hist = (issue.history?.nodes || [])
-      .map((h) => ({
-        t: new Date(h.createdAt).getTime(),
-        from: h.fromState,
-        to: h.toState,
-      }))
-      .sort((a, b) => a.t - b.t);
-    const ivs = [];
-    let openEnter = null;
-    if (hist.length && isReviewState(hist[0].from)) {
-      openEnter = issue.startedAt
-        ? new Date(issue.startedAt).getTime()
-        : new Date(issue.createdAt).getTime();
-    }
-    for (const e of hist) {
-      const wasReview = isReviewState(e.from);
-      const isRev = isReviewState(e.to);
-      if (!wasReview && isRev) openEnter = e.t;
-      else if (wasReview && !isRev && openEnter !== null) {
-        ivs.push([openEnter, e.t]);
-        openEnter = null;
-      }
-    }
-    if (openEnter !== null) {
-      const endCap = isReviewState(issue.state) ? Infinity : openEnter;
-      ivs.push([openEnter, endCap]);
-    }
-    return ivs;
-  }
-
-  function reviewCountAt(t, minDays) {
-    const cutoff = minDays * DAY;
-    let n = 0;
-    for (const i of issues.value) {
-      if (!isMemberIncluded(i)) continue;
-      for (const [a, b] of reviewIntervals(i)) {
-        if (a <= t && t < b && t - a > cutoff) {
-          n++;
-          break;
-        }
-      }
-    }
-    return n;
-  }
-
-  const REVIEW_THRESHOLDS = [0, 2, 7];
-
-  const reviewBuckets = computed(() => {
-    const now = Date.now();
-    return REVIEW_THRESHOLDS.map((m) => {
-      const cutoff = m * DAY;
-      let n = 0;
-      for (const i of reviewIssues.value) {
-        const ivs = reviewIntervals(i);
-        const open = ivs.find(([a, b]) => a <= now && now < b);
-        if (open && now - open[0] > cutoff) n++;
-      }
-      return n;
-    });
-  });
-
-  const prevReview = computed(() => {
-    const t = Date.now() - WEEK;
-    return REVIEW_THRESHOLDS.map((m) => reviewCountAt(t, m));
-  });
-
-  const reviewAgeSeries = computed(() => {
-    const ends = weekEnds.value;
-    const cur = reviewBuckets.value;
-    return REVIEW_THRESHOLDS.map((m, k) => {
-      const s = ends.map((t) => reviewCountAt(t, m));
-      s[s.length - 1] = cur[k];
-      return s;
-    });
-  });
-
-  const reviewSeries = computed(() => {
-    const events = [];
+  const shipped = computed(() => {
+    const out = [];
     for (const issue of issues.value) {
       if (!isMemberIncluded(issue)) continue;
-      const hist = issue.history?.nodes || [];
-      for (const h of hist) {
-        const wasReview = isReviewState(h.fromState);
-        const isReview = isReviewState(h.toState);
-        if (isReview && !wasReview)
-          events.push({ t: new Date(h.createdAt).getTime(), delta: +1 });
-        else if (wasReview && !isReview)
-          events.push({ t: new Date(h.createdAt).getTime(), delta: -1 });
-      }
+      const at = shippedAt(issue);
+      if (at != null) out.push({ issue, at });
     }
-    events.sort((a, b) => a.t - b.t);
-
-    const ends = weekEnds.value;
-    const result = new Array(ends.length).fill(0);
-    let current = inReview.value;
-    let evIdx = events.length - 1;
-    for (let i = ends.length - 1; i >= 0; i--) {
-      while (evIdx >= 0 && events[evIdx].t > ends[i]) {
-        current -= events[evIdx].delta;
-        evIdx--;
-      }
-      result[i] = Math.max(0, current);
-    }
-    return result;
+    return out;
   });
 
-  const team = computed(() => {
-    const now = Date.now();
-    const byId = new Map();
+  function shippedBetween(from, to = Infinity) {
+    return shipped.value.filter((s) => s.at >= from && s.at < to);
+  }
+
+  function cycleDays(entries) {
+    const cycles = [];
+    for (const { issue, at } of entries) {
+      const start = cycleStart(issue);
+      if (start == null) continue;
+      const c = (at - start) / DAY;
+      if (c >= 0) cycles.push(c);
+    }
+    return cycles;
+  }
+
+  const todayStart = computed(() => startOfDay(Date.now()));
+
+  const todayShipped = computed(() => shippedBetween(todayStart.value));
+
+  const shippedToday = computed(() => todayShipped.value.length);
+
+  const cycleCountToday = computed(() => todayShipped.value.length);
+
+  const cyclesToday = computed(() => cycleDays(todayShipped.value));
+
+  const cycleCountWithStart = computed(() => cyclesToday.value.length);
+
+  const cycleMeanToday = computed(() => +mean(cyclesToday.value).toFixed(1));
+  const cycleMedianToday = computed(
+    () => +median(cyclesToday.value).toFixed(1),
+  );
+
+  const cycleMedian7 = computed(
+    () => +median(cycleDays(shippedBetween(Date.now() - 7 * DAY))).toFixed(1),
+  );
+
+  const cycleMedianPrev7 = computed(
+    () =>
+      +median(
+        cycleDays(shippedBetween(Date.now() - 14 * DAY, Date.now() - 7 * DAY)),
+      ).toFixed(1),
+  );
+
+  function bugsCreatedSince(from) {
+    let n = 0;
+    for (const i of issues.value) {
+      if (!isMemberIncluded(i)) continue;
+      if (!i.createdAt) continue;
+      if (!isBugIssue(i)) continue;
+      if (new Date(i.createdAt).getTime() >= from) n++;
+    }
+    return n;
+  }
+
+  function bugsFixedBetween(from, to) {
+    return shippedBetween(from, to).filter((s) => isBugIssue(s.issue)).length;
+  }
+
+  const bugsCreatedToday = computed(() => bugsCreatedSince(todayStart.value));
+  const bugsFixedToday = computed(() => bugsFixedBetween(todayStart.value));
+  const bugsCreated7 = computed(() => bugsCreatedSince(Date.now() - 7 * DAY));
+  const bugsFixed7 = computed(() => bugsFixedBetween(Date.now() - 7 * DAY));
+
+  function throughputFor(n) {
+    return getLastWorkdays(n).map((dayStart) => ({
+      date: dayStart,
+      label: formatDay(dayStart, { day: "numeric", month: "short" }),
+      count: shippedBetween(dayStart, nextDay(dayStart)).length,
+    }));
+  }
+
+  const dailyThroughput = computed(() => throughputFor(CHART_WORKDAYS));
+
+  const throughputBaseline = computed(() => {
+    const days = throughputFor(baselineWorkdays.value);
+    if (!days.length) return 0;
+    const total = days.reduce((s, d) => s + d.count, 0);
+    return +(total / days.length).toFixed(1);
+  });
+
+  const pipelineStateCounts = computed(() => {
+    const byState = new Map();
     for (const i of activeIssues.value) {
-      const a = i.assignee;
-      if (!a?.id) continue;
-      let row = byId.get(a.id);
-      if (!row) {
-        const name = a.displayName || a.name || "Unassigned";
-        row = {
-          id: a.id,
-          name,
-          initials: initialsOf(name),
-          hue: hueOf(a.id),
-          avatarUrl: a.avatarUrl || null,
-          wip: 0,
-          oldest: 0,
-          inReview: 0,
-          blocked: 0,
-        };
-        byId.set(a.id, row);
-      }
-      row.wip++;
-      if (i.startedAt) {
-        const age = Math.floor((now - new Date(i.startedAt).getTime()) / DAY);
-        if (age > row.oldest) row.oldest = age;
-      }
-      if (isReviewState(i.state)) row.inReview++;
-      if (isBlockedState(i.state)) row.blocked++;
+      const name = i.state?.name || "Unknown";
+      const color = i.state?.color || "#8A909C";
+      if (!byState.has(name)) byState.set(name, { name, color, count: 0 });
+      byState.get(name).count++;
     }
-    return [...byId.values()];
+    return [...byState.values()].sort((a, b) => b.count - a.count);
   });
 
-  const prev = computed(() => {
-    const t = Date.now() - WEEK;
-    const tw = wipAt(t);
-    const n = teamSize.value || 1;
-    const rs = reviewSeries.value;
-    return {
-      totalWIP: tw,
-      avgWIP: +(tw / n).toFixed(1),
-      cycle: cycleMedianForWeekEnding(t),
-      inReview: rs.length >= 2 ? rs[rs.length - 2] : inReview.value,
-    };
+  const pipelineTotal = computed(() => activeIssues.value.length);
+
+  function buildWorkMix(days) {
+    const counts = { Bug: 0, Feature: 0, Support: 0, Chore: 0, Untyped: 0 };
+    for (const { issue } of shippedBetween(Date.now() - days * DAY)) {
+      counts[classifyIssue(issue)]++;
+    }
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    return Object.entries(counts)
+      .filter(([, n]) => n > 0)
+      .map(([name, count]) => ({
+        name,
+        fill: CATEGORY_COLORS[name],
+        count,
+        pct: total > 0 ? +((count / total) * 100).toFixed(1) : 0,
+      }));
+  }
+
+  const workMix7 = computed(() => buildWorkMix(7));
+  const workMix30 = computed(() => buildWorkMix(30));
+
+  const bugsPerWorkday = computed(() => {
+    return getLastWorkdays(5).map((dayStart) => {
+      const dayEnd = nextDay(dayStart);
+      let created = 0;
+      for (const i of issues.value) {
+        if (!isMemberIncluded(i)) continue;
+        if (!isBugIssue(i)) continue;
+        const t = i.createdAt ? new Date(i.createdAt).getTime() : null;
+        if (t != null && t >= dayStart && t < dayEnd) created++;
+      }
+      return {
+        label: formatDay(dayStart, {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+        }),
+        created,
+        fixed: bugsFixedBetween(dayStart, dayEnd),
+      };
+    });
+  });
+
+  const changelog = computed(() => {
+    let since = todayStart.value;
+    for (let d = 1; d < changelogDays.value; d++) since = previousDay(since);
+    return shippedBetween(since)
+      .sort((a, b) => b.at - a.at)
+      .map(({ issue: i, at }) => {
+        const start = cycleStart(i);
+        const cycleMs = start != null && at >= start ? at - start : null;
+        const category = classifyIssue(i);
+        return {
+          time:
+            at >= todayStart.value
+              ? new Date(at).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  timeZone: inUtc() ? "UTC" : undefined,
+                })
+              : formatDay(at, { day: "numeric", month: "short" }),
+          identifier: i.identifier,
+          title: i.title,
+          url: i.url,
+          category,
+          categoryColor: CATEGORY_COLORS[category],
+          area: i.project?.name || "—",
+          owner: i.assignee?.displayName || i.assignee?.name || "—",
+          cycleTime:
+            cycleMs != null
+              ? cycleMs < DAY
+                ? Math.round(cycleMs / 60000) + " min"
+                : (cycleMs / DAY).toFixed(1) + " d"
+              : "no start",
+          hasCycle: cycleMs != null,
+        };
+      });
   });
 
   return {
@@ -549,39 +413,27 @@ export function useFlowData() {
     error,
     fetchedAt,
     truncated,
-    issues,
     workspaceMembers,
-    recentStarted,
-    recentCompleted,
-    netWIPChange,
-    totalWIP,
-    inReview,
-    avgWIP,
-    cycle,
-    teamSize,
-    activeIssues,
-    reviewIssues,
-    recentCompletedIssues,
-    eff,
-    prevEff,
-    agingBuckets,
-    prevAging,
-    agingSeries,
-    reviewBuckets,
-    prevReview,
-    reviewAgeSeries,
-    team,
-    series: {
-      wip: wipSeries,
-      cycle: cycleSeries,
-      avgWip: avgWipSeries,
-      review: reviewSeries,
-      started: startedSeries,
-      completed: completedSeries,
-      eff: effSeries,
-    },
-    weekLabels,
-    prev,
+    shippedToday,
+    cycleMeanToday,
+    cycleMedianToday,
+    cycleCountToday,
+    cycleCountWithStart,
+    cycleMedian7,
+    cycleMedianPrev7,
+    bugsCreatedToday,
+    bugsFixedToday,
+    bugsCreated7,
+    bugsFixed7,
+    dailyThroughput,
+    throughputBaseline,
+    pipelineStates: pipelineStateCounts,
+    pipelineTotal,
+    workMix7,
+    workMix30,
+    bugsPerWorkday,
+    changelog,
+    changelogDays,
     refresh: fetchFlow,
   };
 }

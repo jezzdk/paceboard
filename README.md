@@ -187,6 +187,15 @@ Consider whether an aggregate or anonymized view would meet your needs. Paceboar
 | `paceboard.pollIntervalMs` | Auto-refresh interval in milliseconds |
 | `paceboard.thresholds` | User-configured health thresholds (WIP, cycle time, issue age, review age, flow efficiency) |
 | `paceboard.selectedMemberIds` | Array of Linear user IDs to include in metrics; `null` = all members |
+| `paceboard.selectedTeamId` | Linear team the dashboard reads from; absent = all teams |
+| `paceboard.bugLabel` | Label (full name, e.g. `Type › Bug`) that marks an issue as a bug |
+| `paceboard.pipelineStates` | Started-state names shown in *Pipeline now*; `null` = all started states |
+| `paceboard.shippedStates` | State names that count as shipped; `null` = Linear's completed states |
+| `paceboard.cycleNoStart` | Cycle time for issues with no start: `exclude` or `created` (measure from creation) |
+| `paceboard.workMix` | Map of work-mix category → label full names; `null` = built-in name matching |
+| `paceboard.baselineWorkdays` | Throughput baseline window in workdays (`20` or `40`) |
+| `paceboard.dayTimezone` | Where a day starts: `local` (browser time zone) or `UTC` |
+| `paceboard.workdays` | Weekdays counted as workdays (`0` = Sunday … `6` = Saturday) |
 | `paceboard:theme` | UI theme (`light`, `dark`, or `system`) |
 
 ---

@@ -1,7 +1,7 @@
 import { ref, watch, watchEffect, computed } from "vue";
 
 const STORAGE_KEY = "paceboard:theme";
-const VALID = ["light", "system", "dark"];
+const VALID = ["light", "auto", "dark", "system"];
 
 const stored = localStorage.getItem(STORAGE_KEY);
 const theme = ref(VALID.includes(stored) ? stored : "system");
@@ -10,8 +10,14 @@ const media = window.matchMedia("(prefers-color-scheme: dark)");
 const prefersDark = ref(media.matches);
 
 export const isDark = computed(() =>
-  theme.value === "system" ? prefersDark.value : theme.value === "dark",
+  theme.value === "system" || theme.value === "auto"
+    ? prefersDark.value
+    : theme.value === "dark",
 );
+
+function setTheme(val) {
+  if (VALID.includes(val)) theme.value = val;
+}
 
 media.addEventListener("change", (e) => {
   prefersDark.value = e.matches;
@@ -29,5 +35,5 @@ watch(theme, (val) => {
 });
 
 export function useTheme() {
-  return { theme, isDark };
+  return { theme, isDark, setTheme };
 }

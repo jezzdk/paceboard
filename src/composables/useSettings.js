@@ -1,8 +1,5 @@
-import { ref, computed } from "vue";
-import { THRESHOLDS as DEFAULT_THRESHOLDS } from "../helpers.js";
-
-const KEY = "paceboard.waitingPatterns";
-const DEFAULTS = ["review", "blocked"];
+import { ref } from "vue";
+import { MIX_CATEGORIES } from "../lib/workMix.js";
 
 const POLL_KEY = "paceboard.pollIntervalMs";
 const POLL_DEFAULT = 60_000;
@@ -25,40 +22,10 @@ function loadPollInterval() {
   }
 }
 
-function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return [...DEFAULTS];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length
-      ? parsed.map(String)
-      : [...DEFAULTS];
-  } catch {
-    return [...DEFAULTS];
-  }
-}
-
 const MEMBERS_KEY = "paceboard.selectedMemberIds";
-const THRESHOLDS_KEY = "paceboard.thresholds";
-
-function loadThresholds() {
-  try {
-    const raw = localStorage.getItem(THRESHOLDS_KEY);
-    if (!raw) return { ...DEFAULT_THRESHOLDS };
-    const parsed = JSON.parse(raw);
-    return { ...DEFAULT_THRESHOLDS, ...parsed };
-  } catch {
-    return { ...DEFAULT_THRESHOLDS };
-  }
-}
-
-function saveThresholds(th) {
-  try {
-    localStorage.setItem(THRESHOLDS_KEY, JSON.stringify(th));
-  } catch {
-    /* ignore */
-  }
-}
+const BUG_LABEL_KEY = "paceboard.bugLabel";
+const TEAM_KEY = "paceboard.selectedTeamId";
+const SETUP_KEY = "paceboard.setupComplete";
 
 function loadSelectedMemberIds() {
   try {
@@ -71,19 +38,20 @@ function loadSelectedMemberIds() {
   }
 }
 
-const waitingPatterns = ref(load());
 const pollIntervalMs = ref(loadPollInterval());
-const thresholds = ref(loadThresholds());
 const selectedMemberIds = ref(loadSelectedMemberIds());
+const bugLabel = ref(localStorage.getItem(BUG_LABEL_KEY) || "Bug");
+const selectedTeamId = ref(localStorage.getItem(TEAM_KEY) || null);
+const setupComplete = ref(localStorage.getItem(SETUP_KEY) === "1");
 
-function setThresholds(patch) {
-  thresholds.value = { ...thresholds.value, ...patch };
-  saveThresholds(thresholds.value);
-}
-
-function resetThresholds() {
-  thresholds.value = { ...DEFAULT_THRESHOLDS };
-  localStorage.removeItem(THRESHOLDS_KEY);
+function setPollIntervalMs(n) {
+  const value = POLL_OPTIONS.some((o) => o.value === n) ? n : POLL_DEFAULT;
+  pollIntervalMs.value = value;
+  try {
+    localStorage.setItem(POLL_KEY, String(value));
+  } catch {
+    /* ignore */
+  }
 }
 
 function setSelectedMemberIds(ids) {
@@ -99,33 +67,113 @@ function setSelectedMemberIds(ids) {
   }
 }
 
-function setPollIntervalMs(n) {
-  const value = POLL_OPTIONS.some((o) => o.value === n) ? n : POLL_DEFAULT;
-  pollIntervalMs.value = value;
+function setBugLabel(val) {
+  bugLabel.value = val || "Bug";
   try {
-    localStorage.setItem(POLL_KEY, String(value));
+    localStorage.setItem(BUG_LABEL_KEY, bugLabel.value);
   } catch {
     /* ignore */
   }
 }
 
-const waitingRegex = computed(() => {
-  if (!waitingPatterns.value.length) return null;
+function setSelectedTeamId(id) {
+  selectedTeamId.value = id || null;
   try {
-    return new RegExp(
-      waitingPatterns.value.map((p) => `(?:${p})`).join("|"),
-      "i",
-    );
+    if (id) localStorage.setItem(TEAM_KEY, id);
+    else localStorage.removeItem(TEAM_KEY);
   } catch {
-    return null;
+    /* ignore */
   }
-});
+}
 
-function setWaitingPatterns(arr) {
-  const clean = arr.map((s) => String(s).trim()).filter(Boolean);
-  waitingPatterns.value = clean.length ? clean : [...DEFAULTS];
+const isStringList = (v) => v === null || (Array.isArray(v) && v.every((x) => typeof x === "string"));
+
+export const BASELINE_OPTIONS = [20, 40];
+
+export const SETTING_DEFAULTS = {
+  pipelineStates: null,
+  shippedStates: null,
+  cycleNoStart: "exclude",
+  workMix: null,
+  baselineWorkdays: 20,
+  dayTimezone: "local",
+  workdays: [1, 2, 3, 4, 5],
+};
+
+function persisted(key, fallback, isValid) {
+  const value = ref(fallback);
   try {
-    localStorage.setItem(KEY, JSON.stringify(waitingPatterns.value));
+    const raw = localStorage.getItem(key);
+    if (raw !== null) {
+      const parsed = JSON.parse(raw);
+      if (isValid(parsed)) value.value = parsed;
+    }
+  } catch {
+    /* ignore */
+  }
+  function set(next) {
+    value.value = next;
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  }
+  return [value, set];
+}
+
+// null means "every started state of the team".
+const [pipelineStates, setPipelineStates] = persisted(
+  "paceboard.pipelineStates",
+  SETTING_DEFAULTS.pipelineStates,
+  isStringList,
+);
+// null means "every completed state", i.e. Linear's own completedAt.
+const [shippedStates, setShippedStates] = persisted(
+  "paceboard.shippedStates",
+  SETTING_DEFAULTS.shippedStates,
+  isStringList,
+);
+const [cycleNoStart, setCycleNoStart] = persisted(
+  "paceboard.cycleNoStart",
+  SETTING_DEFAULTS.cycleNoStart,
+  (v) => v === "exclude" || v === "created",
+);
+// { [category]: [label full names] }; null means the built-in name heuristics.
+const [workMix, setWorkMix] = persisted(
+  "paceboard.workMix",
+  SETTING_DEFAULTS.workMix,
+  (v) => v === null || (typeof v === "object" && MIX_CATEGORIES.every((c) => isStringList(v[c] ?? []))),
+);
+const [baselineWorkdays, setBaselineWorkdays] = persisted(
+  "paceboard.baselineWorkdays",
+  SETTING_DEFAULTS.baselineWorkdays,
+  (v) => BASELINE_OPTIONS.includes(v),
+);
+const [dayTimezone, setDayTimezone] = persisted(
+  "paceboard.dayTimezone",
+  SETTING_DEFAULTS.dayTimezone,
+  (v) => v === "local" || v === "UTC",
+);
+const [workdays, setWorkdays] = persisted(
+  "paceboard.workdays",
+  SETTING_DEFAULTS.workdays,
+  (v) => Array.isArray(v) && v.length > 0 && v.every((d) => Number.isInteger(d) && d >= 0 && d <= 6),
+);
+
+function markSetupComplete() {
+  setupComplete.value = true;
+  try {
+    localStorage.setItem(SETUP_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
+function clearSetupComplete() {
+  setupComplete.value = false;
+  try {
+    localStorage.removeItem(SETUP_KEY);
   } catch {
     /* ignore */
   }
@@ -133,19 +181,32 @@ function setWaitingPatterns(arr) {
 
 export function useSettings() {
   return {
-    waitingPatterns,
-    waitingRegex,
-    setWaitingPatterns,
-    defaults: [...DEFAULTS],
     pollIntervalMs,
     setPollIntervalMs,
     pollOptions: POLL_OPTIONS,
     pollDefault: POLL_DEFAULT,
-    thresholds,
-    setThresholds,
-    resetThresholds,
-    defaultThresholds: DEFAULT_THRESHOLDS,
     selectedMemberIds,
     setSelectedMemberIds,
+    bugLabel,
+    setBugLabel,
+    selectedTeamId,
+    setSelectedTeamId,
+    setupComplete,
+    markSetupComplete,
+    clearSetupComplete,
+    pipelineStates,
+    setPipelineStates,
+    shippedStates,
+    setShippedStates,
+    cycleNoStart,
+    setCycleNoStart,
+    workMix,
+    setWorkMix,
+    baselineWorkdays,
+    setBaselineWorkdays,
+    dayTimezone,
+    setDayTimezone,
+    workdays,
+    setWorkdays,
   };
 }
