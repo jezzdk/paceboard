@@ -199,8 +199,10 @@
                 <span class="text-[11.5px] font-mono text-faint">Personal API key</span>
                 <input
                   v-model="patInput"
-                  type="password"
+                  type="text"
                   autocomplete="off"
+                  autocapitalize="off"
+                  autocorrect="off"
                   spellcheck="false"
                   placeholder="lin_api_…"
                   class="w-full px-3 py-[9px] bg-bg border border-line rounded-[8px] text-[13px] font-mono focus:outline-none focus:border-blue"
