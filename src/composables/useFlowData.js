@@ -98,21 +98,6 @@ function classifyIssue(issue) {
   return categorize(issueLabels(issue), workMix.value, bugLabel.value || "Bug");
 }
 
-function issueSummary(i) {
-  return {
-    id: i.id,
-    identifier: i.identifier,
-    title: i.title,
-    url: i.url,
-    color: CATEGORY_COLORS[classifyIssue(i)],
-    owner: i.assignee?.displayName || i.assignee?.name || "",
-    state: i.state?.name || "Unknown",
-    stateColor: i.state?.color || "#8A909C",
-    statePosition: i.state?.position ?? 0,
-    startedAt: i.startedAt ? Date.parse(i.startedAt) : null,
-  };
-}
-
 function isBugIssue(issue) {
   return issueLabels(issue).some((n) => isBugLabel(n, bugLabel.value || "Bug"));
 }
@@ -159,7 +144,7 @@ function flowQuery(teamId, withHistory) {
       ) {
         nodes {
           id identifier title createdAt startedAt completedAt url
-          state { name type color position }
+          state { name type color }
           assignee { id name displayName avatarUrl gitHubUserId }
           labels(first: 10) { nodes { name color parent { name } } }
           project { name }
@@ -272,10 +257,6 @@ export function useFlowData() {
         ),
   );
 
-  const newlyShippedItems = computed(() =>
-    newlyShipped.value.map(issueSummary),
-  );
-
   function cycleDays(entries) {
     const cycles = [];
     for (const { issue, at } of entries) {
@@ -364,7 +345,6 @@ export function useFlowData() {
   });
 
   const pipelineTotal = computed(() => activeIssues.value.length);
-  const pipelineItems = computed(() => activeIssues.value.map(issueSummary));
 
   function buildWorkMix(days) {
     const counts = { Bug: 0, Feature: 0, Support: 0, Chore: 0, Untyped: 0 };
@@ -466,14 +446,13 @@ export function useFlowData() {
     throughputBaseline,
     pipelineStates: pipelineStateCounts,
     pipelineTotal,
-    pipelineItems,
     workMix7,
     workMix30,
     bugsPerWorkday,
     changelog,
     changelogDays,
     newlyShipped,
-    newlyShippedItems,
+    categoryColorOf: (issue) => CATEGORY_COLORS[classifyIssue(issue)],
     refresh: fetchFlow,
   };
 }
