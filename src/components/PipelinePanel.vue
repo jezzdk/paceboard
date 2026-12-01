@@ -9,13 +9,42 @@
           In-progress issues by state
         </div>
       </div>
-      <div class="font-mono text-[13px] font-[600]">
-        {{ props.total }}
+      <div class="flex items-center gap-[10px]">
+        <div
+          role="group"
+          aria-label="Pipeline view"
+          class="flex items-center border border-line rounded-full bg-panel overflow-hidden"
+        >
+          <button
+            v-for="opt in VIEW_OPTIONS"
+            :key="opt.value"
+            type="button"
+            :aria-pressed="pipelineView === opt.value"
+            :class="[
+              'px-[9px] py-[3px] font-mono text-[10.5px] transition-colors',
+              pipelineView === opt.value
+                ? 'bg-ink text-panel'
+                : 'text-muted hover:text-ink',
+            ]"
+            @click="setPipelineView(opt.value)"
+          >
+            {{ opt.label }}
+          </button>
+        </div>
+        <div class="font-mono text-[13px] font-[600]">
+          {{ props.total }}
+        </div>
       </div>
     </div>
 
+    <PipelineFactory
+      v-if="pipelineView === 'factory'"
+      :items="props.items"
+      :shipped="props.shipped"
+    />
+
     <div
-      v-if="props.states.length === 0"
+      v-else-if="props.states.length === 0"
       class="text-[12px] text-faint py-6 text-center"
     >
       No in-progress issues
@@ -60,10 +89,22 @@
 </template>
 
 <script setup>
+import PipelineFactory from "./factory/PipelineFactory.vue";
+import { useSettings } from "../composables/useSettings.js";
+
+const VIEW_OPTIONS = [
+  { label: "Bars", value: "bars" },
+  { label: "3D", value: "factory" },
+];
+
 const props = defineProps({
   states: { type: Array, default: () => [] },
   total: { type: Number, default: 0 },
+  items: { type: Array, default: () => [] },
+  shipped: { type: Array, default: () => [] },
 });
+
+const { pipelineView, setPipelineView } = useSettings();
 
 function pct(n) {
   return props.total > 0 ? Math.round((n / props.total) * 100) : 0;

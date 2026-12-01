@@ -102,6 +102,7 @@ export const SETTING_DEFAULTS = {
   shipSound: false,
   shipSoundCustom: true,
   shipLaunch: false,
+  pipelineView: "bars",
 };
 
 function persisted(key, fallback, isValid) {
@@ -189,6 +190,12 @@ const [shipLaunch, setShipLaunch] = persisted(
   isBoolean,
 );
 
+const [pipelineView, setPipelineView] = persisted(
+  "paceboard.pipelineView",
+  SETTING_DEFAULTS.pipelineView,
+  (v) => v === "bars" || v === "factory",
+);
+
 function markSetupComplete() {
   setupComplete.value = true;
   try {
@@ -242,5 +249,7 @@ export function useSettings() {
     setShipSoundCustom,
     shipLaunch,
     setShipLaunch,
+    pipelineView,
+    setPipelineView,
   };
 }

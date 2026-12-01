@@ -233,7 +233,12 @@
         <PipelinePanel
           :states="flow.pipelineStates.value"
           :total="flow.pipelineTotal.value"
-          class="flex-[1_1_340px] min-w-0"
+          :items="flow.pipelineItems.value"
+          :shipped="flow.newlyShippedItems.value"
+          :class="[
+            pipelineView === 'factory' ? 'flex-[1_1_100%]' : 'flex-[1_1_340px]',
+            'min-w-0',
+          ]"
         />
       </div>
 
@@ -302,6 +307,7 @@ const {
   clearSetupComplete,
   selectedTeamId,
   shippedStates,
+  pipelineView,
 } = useSettings();
 const { theme, setTheme } = useTheme();
 const shipSound = useShipSound();
@@ -310,14 +316,7 @@ const shipToasts = useShipToasts();
 
 watch(flow.fetchedAt, () => {
   shipSound.announce(flow.newlyShipped.value);
-  const shipped = flow.newlyShipped.value.map((issue) => ({
-    id: issue.id,
-    identifier: issue.identifier,
-    title: issue.title,
-    url: issue.url,
-    color: flow.categoryColorOf(issue),
-    owner: issue.assignee?.displayName || issue.assignee?.name || "",
-  }));
+  const shipped = flow.newlyShippedItems.value;
   shipToasts.announce(shipped);
   shipLaunch.announce(shipped);
 });
