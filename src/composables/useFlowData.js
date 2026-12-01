@@ -346,6 +346,29 @@ export function useFlowData() {
 
   const pipelineTotal = computed(() => activeIssues.value.length);
 
+  // The chosen members, or without a choice everyone assigned to fetched
+  // work, so a large workspace doesn't list every user it has.
+  const teamMembers = computed(() => {
+    const ids = selectedMemberIds.value;
+    const keep = ids?.length
+      ? new Set(ids)
+      : new Set(issues.value.map((i) => i.assignee?.id).filter(Boolean));
+    return workspaceMembers.value.filter((m) => keep.has(m.id));
+  });
+
+  const inProgressItems = computed(() =>
+    activeIssues.value.map((i) => ({
+      id: i.id,
+      identifier: i.identifier,
+      title: i.title,
+      url: i.url,
+      ownerId: i.assignee?.id ?? null,
+      owner: i.assignee?.displayName || i.assignee?.name || "",
+      state: i.state?.name || "",
+      startedAt: i.startedAt ? Date.parse(i.startedAt) : null,
+    })),
+  );
+
   function buildWorkMix(days) {
     const counts = { Bug: 0, Feature: 0, Support: 0, Chore: 0, Untyped: 0 };
     for (const { issue } of shippedBetween(Date.now() - days * DAY)) {
@@ -446,6 +469,8 @@ export function useFlowData() {
     throughputBaseline,
     pipelineStates: pipelineStateCounts,
     pipelineTotal,
+    inProgressItems,
+    teamMembers,
     workMix7,
     workMix30,
     bugsPerWorkday,

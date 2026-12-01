@@ -103,6 +103,7 @@ export const SETTING_DEFAULTS = {
   shipSoundCustom: true,
   shipLaunch: false,
   bugWeather: false,
+  orbitMode: false,
 };
 
 function persisted(key, fallback, isValid) {
@@ -194,6 +195,11 @@ const [bugWeather, setBugWeather] = persisted(
   SETTING_DEFAULTS.bugWeather,
   isBoolean,
 );
+const [orbitMode, setOrbitMode] = persisted(
+  "paceboard.orbitMode",
+  SETTING_DEFAULTS.orbitMode,
+  isBoolean,
+);
 
 function markSetupComplete() {
   setupComplete.value = true;
@@ -250,5 +256,7 @@ export function useSettings() {
     setShipLaunch,
     bugWeather,
     setBugWeather,
+    orbitMode,
+    setOrbitMode,
   };
 }

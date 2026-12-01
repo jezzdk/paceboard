@@ -2,11 +2,24 @@
   <SetupScreen v-if="!isConnected || !setupComplete" />
 
   <template v-else>
+    <OrbitView
+      v-if="orbitMode"
+      :members="flow.teamMembers.value"
+      :items="flow.inProgressItems.value"
+      :shipped-ids="shippedIds"
+      :shipped-today="flow.shippedToday.value"
+    />
     <div
       class="flex flex-col min-h-full gap-[18px] px-[28px] py-[20px] text-ink"
     >
       <!-- Header -->
-      <header class="flex items-center justify-between gap-4">
+      <header
+        :class="[
+          'flex flex-wrap items-center justify-between gap-4',
+          orbitMode &&
+            'relative z-10 bg-panel/90 backdrop-blur rounded-[var(--radius-card)] px-4 py-2 shadow-[var(--shadow-card)]',
+        ]"
+      >
         <div class="flex items-center gap-3">
           <span
             aria-hidden="true"
@@ -23,7 +36,7 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-[12px]">
+        <div class="flex flex-wrap items-center justify-end gap-[12px]">
           <span
             v-if="flow.truncated.value"
             class="font-mono text-[11px] text-amber bg-amber-bg border border-amber/40 px-[9px] py-[4px] rounded-full whitespace-nowrap"
@@ -56,7 +69,7 @@
           </span>
 
           <span
-            v-if="bugWeather"
+            v-if="bugWeather && !orbitMode"
             class="font-mono text-[12px] text-faint whitespace-nowrap"
             :title="`Bug weather · net ${bugNet > 0 ? '+' : ''}${bugNet} bugs over 7 days`"
           >
@@ -82,6 +95,22 @@
               {{ opt.label }}
             </button>
           </div>
+
+          <button
+            type="button"
+            aria-label="Orbit"
+            :aria-pressed="orbitMode"
+            title="Orbit: show the team as a solar system"
+            :class="[
+              'w-8 h-8 flex items-center justify-center rounded-full border text-[14px] leading-none transition-colors',
+              orbitMode
+                ? 'bg-ink border-ink'
+                : 'border-line bg-panel hover:border-muted',
+            ]"
+            @click="setOrbitMode(!orbitMode)"
+          >
+            🪐
+          </button>
 
           <button
             type="button"
@@ -129,154 +158,156 @@
         </div>
       </header>
 
-      <!-- KPI strip -->
-      <div
-        class="grid gap-[14px]"
-        style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr))"
-      >
-        <article
-          class="bg-panel rounded-[var(--radius-card)] px-5 py-4 shadow-[var(--shadow-card)]"
+      <template v-if="!orbitMode">
+        <!-- KPI strip -->
+        <div
+          class="grid gap-[14px]"
+          style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr))"
         >
-          <div
-            class="text-[11px] font-mono text-faint uppercase tracking-wider mb-1"
+          <article
+            class="bg-panel rounded-[var(--radius-card)] px-5 py-4 shadow-[var(--shadow-card)]"
           >
-            Shipped today
-          </div>
-          <div class="text-[32px] font-[650] leading-none tracking-tight">
-            {{ flow.shippedToday.value }}
-          </div>
-          <div class="text-[12px] text-muted mt-1">issues completed</div>
-        </article>
+            <div
+              class="text-[11px] font-mono text-faint uppercase tracking-wider mb-1"
+            >
+              Shipped today
+            </div>
+            <div class="text-[32px] font-[650] leading-none tracking-tight">
+              {{ flow.shippedToday.value }}
+            </div>
+            <div class="text-[12px] text-muted mt-1">issues completed</div>
+          </article>
 
-        <article
-          class="bg-panel rounded-[var(--radius-card)] px-5 py-4 shadow-[var(--shadow-card)]"
-        >
-          <div
-            class="text-[11px] font-mono text-faint uppercase tracking-wider mb-1"
+          <article
+            class="bg-panel rounded-[var(--radius-card)] px-5 py-4 shadow-[var(--shadow-card)]"
           >
-            Cycle time today
-          </div>
-          <div class="text-[32px] font-[650] leading-none tracking-tight">
-            {{
-              flow.cycleCountWithStart.value > 0
-                ? flow.cycleMedianToday.value + "d"
-                : "—"
-            }}
-          </div>
-          <div class="text-[12px] text-muted mt-1">
-            median · {{ flow.cycleCountWithStart.value }}/{{
-              flow.cycleCountToday.value
-            }}
-            with start
-          </div>
-        </article>
-
-        <article
-          class="bg-panel rounded-[var(--radius-card)] px-5 py-4 shadow-[var(--shadow-card)]"
-        >
-          <div
-            class="text-[11px] font-mono text-faint uppercase tracking-wider mb-1"
-          >
-            Cycle time 7d
-          </div>
-          <div class="flex items-end gap-2">
+            <div
+              class="text-[11px] font-mono text-faint uppercase tracking-wider mb-1"
+            >
+              Cycle time today
+            </div>
             <div class="text-[32px] font-[650] leading-none tracking-tight">
               {{
-                flow.cycleMedian7.value > 0
-                  ? flow.cycleMedian7.value + "d"
+                flow.cycleCountWithStart.value > 0
+                  ? flow.cycleMedianToday.value + "d"
                   : "—"
               }}
             </div>
-            <div
-              v-if="
-                flow.cycleMedian7.value > 0 && flow.cycleMedianPrev7.value > 0
-              "
-              :class="[
-                'font-mono text-[12px] mb-[3px]',
-                cycleTimeDelta <= 0 ? 'text-green' : 'text-red',
-              ]"
-            >
-              {{ cycleTimeDelta > 0 ? "+" : "" }}{{ cycleTimeDelta }}d vs prev
+            <div class="text-[12px] text-muted mt-1">
+              median · {{ flow.cycleCountWithStart.value }}/{{
+                flow.cycleCountToday.value
+              }}
+              with start
             </div>
-          </div>
-          <div class="text-[12px] text-muted mt-1">median over last 7d</div>
-        </article>
+          </article>
 
-        <article
-          class="bg-panel rounded-[var(--radius-card)] px-5 py-4 shadow-[var(--shadow-card)]"
-        >
-          <div
-            class="text-[11px] font-mono text-faint uppercase tracking-wider mb-1"
+          <article
+            class="bg-panel rounded-[var(--radius-card)] px-5 py-4 shadow-[var(--shadow-card)]"
           >
-            Bugs 7d
-          </div>
-          <div class="flex items-end gap-2">
-            <div class="text-[32px] font-[650] leading-none tracking-tight">
-              <span class="text-red">{{ flow.bugsCreated7.value }}</span
-              ><span class="text-faint font-[400] mx-[6px]">/</span
-              ><span class="text-green">{{ flow.bugsFixed7.value }}</span>
-            </div>
             <div
-              :class="[
-                'font-mono text-[12px] mb-[3px]',
-                bugNet <= 0 ? 'text-green' : 'text-red',
-              ]"
+              class="text-[11px] font-mono text-faint uppercase tracking-wider mb-1"
             >
-              net {{ bugNet > 0 ? "+" : "" }}{{ bugNet }}
+              Cycle time 7d
             </div>
-          </div>
-          <div class="text-[12px] text-muted mt-1">
-            created / fixed over last 7d
-          </div>
-        </article>
-      </div>
+            <div class="flex items-end gap-2">
+              <div class="text-[32px] font-[650] leading-none tracking-tight">
+                {{
+                  flow.cycleMedian7.value > 0
+                    ? flow.cycleMedian7.value + "d"
+                    : "—"
+                }}
+              </div>
+              <div
+                v-if="
+                  flow.cycleMedian7.value > 0 && flow.cycleMedianPrev7.value > 0
+                "
+                :class="[
+                  'font-mono text-[12px] mb-[3px]',
+                  cycleTimeDelta <= 0 ? 'text-green' : 'text-red',
+                ]"
+              >
+                {{ cycleTimeDelta > 0 ? "+" : "" }}{{ cycleTimeDelta }}d vs prev
+              </div>
+            </div>
+            <div class="text-[12px] text-muted mt-1">median over last 7d</div>
+          </article>
 
-      <!-- Charts row 1: Throughput + Pipeline -->
-      <div class="flex gap-[14px] flex-wrap">
-        <ThroughputChart
-          :data="flow.dailyThroughput.value"
-          :baseline="flow.throughputBaseline.value"
-          class="flex-[999_1_640px] min-w-0"
-        />
-        <PipelinePanel
-          :states="flow.pipelineStates.value"
-          :total="flow.pipelineTotal.value"
-          class="flex-[1_1_340px] min-w-0"
-        />
-      </div>
+          <article
+            class="bg-panel rounded-[var(--radius-card)] px-5 py-4 shadow-[var(--shadow-card)]"
+          >
+            <div
+              class="text-[11px] font-mono text-faint uppercase tracking-wider mb-1"
+            >
+              Bugs 7d
+            </div>
+            <div class="flex items-end gap-2">
+              <div class="text-[32px] font-[650] leading-none tracking-tight">
+                <span class="text-red">{{ flow.bugsCreated7.value }}</span
+                ><span class="text-faint font-[400] mx-[6px]">/</span
+                ><span class="text-green">{{ flow.bugsFixed7.value }}</span>
+              </div>
+              <div
+                :class="[
+                  'font-mono text-[12px] mb-[3px]',
+                  bugNet <= 0 ? 'text-green' : 'text-red',
+                ]"
+              >
+                net {{ bugNet > 0 ? "+" : "" }}{{ bugNet }}
+              </div>
+            </div>
+            <div class="text-[12px] text-muted mt-1">
+              created / fixed over last 7d
+            </div>
+          </article>
+        </div>
 
-      <!-- Charts row 2: WorkMix + Bugs -->
-      <div class="flex gap-[14px] flex-wrap">
-        <WorkMixPanel
-          :mix7="flow.workMix7.value"
-          :mix30="flow.workMix30.value"
-          class="flex-[1_1_520px] min-w-0"
-        />
-        <BugsChartPanel
-          :data="flow.bugsPerWorkday.value"
-          class="flex-[1_1_520px] min-w-0"
-        />
-      </div>
+        <!-- Charts row 1: Throughput + Pipeline -->
+        <div class="flex gap-[14px] flex-wrap">
+          <ThroughputChart
+            :data="flow.dailyThroughput.value"
+            :baseline="flow.throughputBaseline.value"
+            class="flex-[999_1_640px] min-w-0"
+          />
+          <PipelinePanel
+            :states="flow.pipelineStates.value"
+            :total="flow.pipelineTotal.value"
+            class="flex-[1_1_340px] min-w-0"
+          />
+        </div>
 
-      <!-- Changelog -->
-      <ChangelogTable
-        v-model:days="flow.changelogDays.value"
-        :items="flow.changelog.value"
-        @play="onReplay"
-      />
+        <!-- Charts row 2: WorkMix + Bugs -->
+        <div class="flex gap-[14px] flex-wrap">
+          <WorkMixPanel
+            :mix7="flow.workMix7.value"
+            :mix30="flow.workMix30.value"
+            class="flex-[1_1_520px] min-w-0"
+          />
+          <BugsChartPanel
+            :data="flow.bugsPerWorkday.value"
+            class="flex-[1_1_520px] min-w-0"
+          />
+        </div>
 
-      <footer
-        class="text-center font-mono text-[10.5px] text-faint leading-relaxed pt-1 pb-2"
-      >
-        Paceboard runs entirely in your browser — no servers, no database, no
-        tracking. Linear data is fetched live and never stored; your access
-        token stays in localStorage and is sent only to api.linear.app.
-      </footer>
+        <!-- Changelog -->
+        <ChangelogTable
+          v-model:days="flow.changelogDays.value"
+          :items="flow.changelog.value"
+          @play="onReplay"
+        />
+
+        <footer
+          class="text-center font-mono text-[10.5px] text-faint leading-relaxed pt-1 pb-2"
+        >
+          Paceboard runs entirely in your browser — no servers, no database, no
+          tracking. Linear data is fetched live and never stored; your access
+          token stays in localStorage and is sent only to api.linear.app.
+        </footer>
+      </template>
     </div>
 
     <SettingsModal :open="settingsOpen" @close="settingsOpen = false" />
 
-    <WeatherSky v-if="bugWeather" :storm="weather.storm" />
+    <WeatherSky v-if="bugWeather && !orbitMode" :storm="weather.storm" />
     <ShipToasts />
     <LaunchpadOverlay />
   </template>
@@ -295,6 +326,7 @@ import ChangelogTable from "./components/ChangelogTable.vue";
 import LaunchpadOverlay from "./components/launchpad/LaunchpadOverlay.vue";
 import ShipToasts from "./components/ShipToasts.vue";
 import WeatherSky from "./components/weather/WeatherSky.vue";
+import OrbitView from "./components/orbit/OrbitView.vue";
 
 import { useLinearAuth } from "./composables/useLinearAuth.js";
 import { useFlowData } from "./composables/useFlowData.js";
@@ -315,6 +347,8 @@ const {
   selectedTeamId,
   shippedStates,
   bugWeather,
+  orbitMode,
+  setOrbitMode,
 } = useSettings();
 const { theme, setTheme } = useTheme();
 const shipSound = useShipSound();
@@ -373,6 +407,8 @@ const cycleTimeDelta = computed(
 );
 
 const bugNet = computed(() => flow.bugsCreated7.value - flow.bugsFixed7.value);
+
+const shippedIds = computed(() => flow.newlyShipped.value.map((i) => i.id));
 
 const weather = computed(() =>
   weatherFor(flow.bugsCreated7.value, flow.bugsFixed7.value),
@@ -442,7 +478,9 @@ onUnmounted(() => {
 });
 
 function onKeyDown(e) {
-  if (e.key === "Escape") settingsOpen.value = false;
+  if (e.key !== "Escape") return;
+  if (settingsOpen.value) settingsOpen.value = false;
+  else setOrbitMode(false);
 }
 onMounted(() => window.addEventListener("keydown", onKeyDown));
 onUnmounted(() => window.removeEventListener("keydown", onKeyDown));
