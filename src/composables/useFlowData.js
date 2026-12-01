@@ -51,6 +51,15 @@ function dayOfWeek(t) {
   return inUtc() ? d.getUTCDay() : d.getDay();
 }
 
+const HOUR = 3600000;
+
+// Under an hour in minutes, under a day in hours, otherwise days.
+function formatDuration(ms) {
+  if (ms < HOUR) return Math.round(ms / 60000) + " min";
+  if (ms < DAY) return (ms / HOUR).toFixed(1) + " h";
+  return (ms / DAY).toFixed(1) + " d";
+}
+
 function formatDay(t, options) {
   return new Date(t).toLocaleString("en", {
     ...options,
@@ -424,6 +433,7 @@ export function useFlowData() {
             at >= todayStart.value
               ? new Date(at).toLocaleTimeString([], {
                   hour: "2-digit",
+                  hourCycle: "h23",
                   minute: "2-digit",
                   timeZone: inUtc() ? "UTC" : undefined,
                 })
@@ -437,12 +447,7 @@ export function useFlowData() {
           area: i.project?.name || "—",
           owner: i.assignee?.displayName || i.assignee?.name || "—",
           gitHubUserId: i.assignee?.gitHubUserId || null,
-          cycleTime:
-            cycleMs != null
-              ? cycleMs < DAY
-                ? Math.round(cycleMs / 60000) + " min"
-                : (cycleMs / DAY).toFixed(1) + " d"
-              : "no start",
+          cycleTime: cycleMs != null ? formatDuration(cycleMs) : "no start",
           hasCycle: cycleMs != null,
         };
       });

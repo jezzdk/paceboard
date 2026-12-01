@@ -418,6 +418,7 @@ function tick() {
   now.value = Date.now();
   clock.value = new Date(now.value).toLocaleTimeString([], {
     hour: "2-digit",
+    hourCycle: "h23",
     minute: "2-digit",
   });
 }
