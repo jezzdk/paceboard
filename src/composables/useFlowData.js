@@ -24,6 +24,7 @@ const DAY = 86400000;
 const WEEKS_BACK = 12;
 const WEEK = 7 * DAY;
 const CHART_WORKDAYS = 20;
+const CLOCK_SKEW = 60_000;
 
 function inUtc() {
   return dayTimezone.value === "UTC";
@@ -144,7 +145,7 @@ function flowQuery(teamId, withHistory) {
         nodes {
           id identifier title createdAt startedAt completedAt url
           state { name type color }
-          assignee { id name displayName avatarUrl }
+          assignee { id name displayName avatarUrl gitHubUserId }
           labels(first: 10) { nodes { name color parent { name } } }
           project { name }
           ${withHistory ? "history(first: 50) { nodes { createdAt toState { name } } }" : ""}
@@ -162,6 +163,8 @@ const error = ref("");
 const fetchedAt = ref(null);
 const truncated = ref(false);
 const changelogDays = ref(1);
+const newShipsSince = ref(null);
+let lastFetchStartedAt = null;
 let inflight = null;
 let inflightKey = null;
 
@@ -185,6 +188,7 @@ async function fetchFlow({ onProgress } = {}) {
   error.value = "";
   inflightKey = key;
   inflight = (async () => {
+    const startedAt = Date.now();
     try {
       const vars = {
         since: weeksAgo(WEEKS_BACK),
@@ -206,6 +210,8 @@ async function fetchFlow({ onProgress } = {}) {
       truncated.value = result.truncated;
       workspaceMembers.value = members;
       fetchedAt.value = Date.now();
+      newShipsSince.value = lastFetchStartedAt;
+      lastFetchStartedAt = startedAt;
     } catch (e) {
       error.value = e.message || "Failed to load Linear data";
     } finally {
@@ -241,6 +247,13 @@ export function useFlowData() {
   function shippedBetween(from, to = Infinity) {
     return shipped.value.filter((s) => s.at >= from && s.at < to);
   }
+
+  // Empty after the first fetch, so opening the dashboard doesn't replay the day.
+  const newlyShipped = computed(() =>
+    newShipsSince.value == null
+      ? []
+      : shippedBetween(newShipsSince.value - CLOCK_SKEW).map(({ issue }) => issue),
+  );
 
   function cycleDays(entries) {
     const cycles = [];
@@ -397,6 +410,7 @@ export function useFlowData() {
           categoryColor: CATEGORY_COLORS[category],
           area: i.project?.name || "—",
           owner: i.assignee?.displayName || i.assignee?.name || "—",
+          gitHubUserId: i.assignee?.gitHubUserId || null,
           cycleTime:
             cycleMs != null
               ? cycleMs < DAY
@@ -434,6 +448,7 @@ export function useFlowData() {
     bugsPerWorkday,
     changelog,
     changelogDays,
+    newlyShipped,
     refresh: fetchFlow,
   };
 }

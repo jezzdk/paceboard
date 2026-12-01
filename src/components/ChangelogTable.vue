@@ -65,7 +65,11 @@
         <tr
           v-for="item in props.items"
           :key="item.identifier"
-          class="border-b border-line/60 hover:bg-panel-2 transition-colors"
+          tabindex="0"
+          :aria-label="`Play ship sound for ${item.identifier}`"
+          class="border-b border-line/60 hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none transition-colors cursor-pointer"
+          @click="emit('play', item)"
+          @keydown.enter.self="emit('play', item)"
         >
           <td class="font-mono text-faint px-5 py-[10px] whitespace-nowrap">
             {{ item.time }}
@@ -121,7 +125,7 @@ const props = defineProps({
   days: { type: Number, default: 1 },
 });
 
-const emit = defineEmits(["update:days"]);
+const emit = defineEmits(["update:days", "play"]);
 
 const emptyMessage = computed(() =>
   props.days === 1

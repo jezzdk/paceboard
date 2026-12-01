@@ -98,6 +98,8 @@ export const SETTING_DEFAULTS = {
   baselineWorkdays: 20,
   dayTimezone: "local",
   workdays: [1, 2, 3, 4, 5],
+  shipSound: false,
+  shipSoundCustom: true,
 };
 
 function persisted(key, fallback, isValid) {
@@ -161,6 +163,18 @@ const [workdays, setWorkdays] = persisted(
   (v) => Array.isArray(v) && v.length > 0 && v.every((d) => Number.isInteger(d) && d >= 0 && d <= 6),
 );
 
+const isBoolean = (v) => typeof v === "boolean";
+const [shipSound, setShipSound] = persisted(
+  "paceboard.shipSound",
+  SETTING_DEFAULTS.shipSound,
+  isBoolean,
+);
+const [shipSoundCustom, setShipSoundCustom] = persisted(
+  "paceboard.shipSoundCustom",
+  SETTING_DEFAULTS.shipSoundCustom,
+  isBoolean,
+);
+
 function markSetupComplete() {
   setupComplete.value = true;
   try {
@@ -208,5 +222,9 @@ export function useSettings() {
     setDayTimezone,
     workdays,
     setWorkdays,
+    shipSound,
+    setShipSound,
+    shipSoundCustom,
+    setShipSoundCustom,
   };
 }

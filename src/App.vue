@@ -211,6 +211,7 @@
       <ChangelogTable
         v-model:days="flow.changelogDays.value"
         :items="flow.changelog.value"
+        @play="(item) => shipSound.play(item.gitHubUserId)"
       />
 
       <footer class="text-center font-mono text-[10.5px] text-faint leading-relaxed pt-1 pb-2">
@@ -241,12 +242,16 @@ import { useLinearAuth } from "./composables/useLinearAuth.js";
 import { useFlowData } from "./composables/useFlowData.js";
 import { useSettings } from "./composables/useSettings.js";
 import { useTheme } from "./composables/useTheme.js";
+import { useShipSound } from "./composables/useShipSound.js";
 
 const { isConnected, disconnect, ensureFreshToken } = useLinearAuth();
 const flow = useFlowData();
 const { pollIntervalMs, setupComplete, clearSetupComplete, selectedTeamId, shippedStates } =
   useSettings();
 const { theme, setTheme } = useTheme();
+const shipSound = useShipSound();
+
+watch(flow.fetchedAt, () => shipSound.announce(flow.newlyShipped.value));
 
 const themeOptions = [
   { label: "Auto", value: "auto" },

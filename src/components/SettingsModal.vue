@@ -263,6 +263,30 @@
           </fieldset>
         </SettingsSection>
 
+        <SettingsSection title="Ship sound">
+          <template #description>
+            Plays when an issue ships. An assignee whose Linear account is linked to GitHub can
+            pick their own by adding <code class="text-ink">shipped.mp3</code> to a public
+            <code class="text-ink">[username]/paceboard-sounds</code> repo (first 10 seconds play).
+          </template>
+          <div class="flex flex-wrap gap-2">
+            <ToggleChip
+              :pressed="draft.shipSound"
+              @click="draft.shipSound = !draft.shipSound"
+            >
+              Play sound
+            </ToggleChip>
+            <ToggleChip
+              :pressed="draft.shipSound && draft.shipSoundCustom"
+              :disabled="!draft.shipSound"
+              class="disabled:opacity-50 disabled:pointer-events-none"
+              @click="draft.shipSoundCustom = !draft.shipSoundCustom"
+            >
+              Use assignee's own sound
+            </ToggleChip>
+          </div>
+        </SettingsSection>
+
         <SettingsSection title="Refresh interval">
           <template #description>
             How often Paceboard pulls fresh data from Linear.
@@ -319,6 +343,7 @@ import ToggleChip from "./settings/ToggleChip.vue";
 import WorkMixEditor from "./settings/WorkMixEditor.vue";
 import { useSettings, SETTING_DEFAULTS, BASELINE_OPTIONS } from "../composables/useSettings.js";
 import { useTeamCatalog } from "../composables/useTeamCatalog.js";
+import { useShipSound } from "../composables/useShipSound.js";
 import { defaultMixMapping } from "../lib/workMix.js";
 
 const props = defineProps({
@@ -329,6 +354,7 @@ const emit = defineEmits(["close"]);
 const settings = useSettings();
 const { pollOptions } = settings;
 const catalog = useTeamCatalog();
+const shipSound = useShipSound();
 
 const WEEKDAYS = [
   { label: "Mon", value: 1 },
@@ -363,6 +389,8 @@ const draft = reactive({
   baselineWorkdays: SETTING_DEFAULTS.baselineWorkdays,
   dayTimezone: SETTING_DEFAULTS.dayTimezone,
   workdays: [...SETTING_DEFAULTS.workdays],
+  shipSound: SETTING_DEFAULTS.shipSound,
+  shipSoundCustom: SETTING_DEFAULTS.shipSoundCustom,
   pollIntervalMs: settings.pollDefault,
 });
 
@@ -378,6 +406,8 @@ function loadDraft() {
     baselineWorkdays: settings.baselineWorkdays.value,
     dayTimezone: settings.dayTimezone.value,
     workdays: [...settings.workdays.value],
+    shipSound: settings.shipSound.value,
+    shipSoundCustom: settings.shipSoundCustom.value,
     pollIntervalMs: settings.pollIntervalMs.value,
   });
 }
@@ -472,6 +502,8 @@ function resetDefaults() {
     baselineWorkdays: SETTING_DEFAULTS.baselineWorkdays,
     dayTimezone: SETTING_DEFAULTS.dayTimezone,
     workdays: [...SETTING_DEFAULTS.workdays],
+    shipSound: SETTING_DEFAULTS.shipSound,
+    shipSoundCustom: SETTING_DEFAULTS.shipSoundCustom,
     pollIntervalMs: settings.pollDefault,
   });
 }
@@ -488,6 +520,9 @@ function save() {
   settings.setDayTimezone(draft.dayTimezone);
   settings.setWorkdays(draft.workdays);
   settings.setPollIntervalMs(draft.pollIntervalMs);
+  if (draft.shipSound && !settings.shipSound.value) shipSound.play();
+  settings.setShipSound(draft.shipSound);
+  settings.setShipSoundCustom(draft.shipSoundCustom);
   emit("close");
 }
 </script>

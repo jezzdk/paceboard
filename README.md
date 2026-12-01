@@ -196,6 +196,8 @@ Consider whether an aggregate or anonymized view would meet your needs. Paceboar
 | `paceboard.baselineWorkdays` | Throughput baseline window in workdays (`20` or `40`) |
 | `paceboard.dayTimezone` | Where a day starts: `local` (browser time zone) or `UTC` |
 | `paceboard.workdays` | Weekdays counted as workdays (`0` = Sunday … `6` = Saturday) |
+| `paceboard.shipSound` | Play a sound when an issue ships (`false` by default) |
+| `paceboard.shipSoundCustom` | Prefer the assignee's `shipped.mp3` from their public `[github-user]/paceboard-sounds` repo over the built-in sound |
 | `paceboard:theme` | UI theme (`light`, `dark`, or `system`) |
 
 ---
